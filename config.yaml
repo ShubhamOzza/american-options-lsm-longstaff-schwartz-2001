@@ -1,0 +1,80 @@
+# Every setting used by the pipeline lives here. Code reads it; nothing below is repeated in code.
+# The `market` section (design, thresholds in `market.claims`) was committed BEFORE any market quote was priced.
+
+project:
+  title: "American options by simulation: replicating Longstaff & Schwartz (2001)"
+  repo: https://github.com/ShubhamOzza/american-options-lsm-longstaff-schwartz-2001
+  pages: https://shubhamozza.github.io/american-options-lsm-longstaff-schwartz-2001/
+
+paper:
+  citation: "Longstaff, F. A. and Schwartz, E. S. (2001). Valuing American Options by Simulation: A Simple Least-Squares Approach. Review of Financial Studies 14(1), 113-147."
+  url: https://doi.org/10.1093/rfs/14.1.113
+  pdf_file: paper/Longstaff_Schwartz_2001.pdf
+
+replication:
+  # Section 3: 100,000 paths (50,000 + antithetic), 50 exercise dates a year, constant + 3 weighted Laguerre
+  # polynomials, regression on in-the-money paths only, prices divided by the strike (Section 8.3).
+  n_half: 50000
+  basis: laguerre
+  scale_by_strike: true
+  seeds: {table1: 100, common: 50000, n_common: 8, table2: 1000, table2_out_offset: 500000, variants: 30000,
+          bases: 7000, exercise_grid: 42}
+  # Finite differences: fully implicit scheme. The paper used 40,000 steps/yr and 1,000 price steps; this
+  # grid is finer in price and coarser in time (implicit Euler is first order in time, second in price).
+  fd: {steps_per_year: 10000, n_space: 2000, s_max: 200.0}
+  tolerance:
+    european_abs: 0.0005        # Black-Scholes column printed to 3 decimals
+    lsm_z_max: 2.0              # each simulated value within 2 combined standard errors of the paper's
+    fd_mean_abs_gap: 0.002      # our finite-difference values vs the paper's, mean absolute gap ($)
+    one_cent: 0.0105            # the paper's "less than or equal to one cent" (3-decimal rounding)
+  basis_study_rows: [0, 3, 8, 11, 16, 19]       # Table 1 rows used for the Section 8.3 basis test
+  variants: [paper, all_paths, three_functions, euler]
+  exercise_grid:
+    option: {S: 36, sigma: 0.2, T: 1}
+    dates_per_year: [1, 2, 4, 12, 25, 50, 100, 250]
+
+market:
+  # Extension on real quotes: SPY options are American and SPY pays quarterly cash dividends. SPX options on
+  # the same index are European. The SPX smile at the same time gives each SPY option a volatility that owes
+  # nothing to SPY's own prices, so the American model can be tested against SPY quotes without circularity.
+  american: SPY
+  european: "^SPX"
+  snapshot_csv: data/spy_spx_options_snapshot.csv
+  dividends_csv: data/spy_dividends.csv
+  snapshot_meta: data/spy_spx_snapshot_meta.json
+  timezone: America/New_York
+  settle_time: {SPY: "16:00", SPXW: "16:00", SPX: "09:30", SPXO: "09:30"}
+  preferred_spx_root: SPXW
+  day_count: 365.0
+  trading_days_per_year: 252
+  # Which SPY options are priced
+  expiries: monthly              # third-Friday expiries only
+  min_days: 7
+  max_years: 1.0
+  strike_step: 5.0               # every SPY strike that is a multiple of $5
+  max_abs_log_moneyness: 0.15
+  min_bid: 0.05
+  max_rel_spread: 0.5
+  # SPX side (forward, discount curve, smile): same rules as the volatility-surface project
+  spx_min_bid: 0.05
+  spx_max_rel_spread: 1.0
+  parity_strikes: 60
+  # Parity rates from expiries under ~2.5 months are dominated by quote noise (a 5-cent error over weeks moves the
+  # implied rate by tens of percent), so the robust rate line is fitted to longer expiries only.
+  curve_min_years: 0.2
+  iv_bounds: [1.0e-4, 5.0]
+  # Dividends: SPY goes ex on the third Friday of Mar / Jun / Sep / Dec. Projected ex-dates: third Friday of the
+  # months of last year's ex-dates, one year on, with last year's amounts.
+  dividend_lookback_years: 1.0
+  # Simulation: one exercise date per trading day, 40,000 paths (20,000 + antithetic), common random numbers
+  # within an expiry, same basis and scaling as the paper, European control variate.
+  lsm: {n_half: 20000, seed: 2026, basis: laguerre}
+  claims:
+    # Pre-registered tests
+    # 1. Where the model says early exercise is worth more than the quote's half-spread, the American price
+    #    should be closer to the SPY mid than the European price, in at least this share of quotes.
+    american_beats_european_share_min: 0.75
+    # 2. The American price should lie inside the SPY bid-ask range for at least this share of all quotes.
+    inside_spread_share_min: 0.50
+  bootstrap: {n: 2000, seed: 11, ci_level: 0.95}    # resampling whole expiries
+  out_of_sample_check: {n_options: 12, seed_offset: 7777}

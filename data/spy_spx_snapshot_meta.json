@@ -1,0 +1,12 @@
+{
+  "source": "Yahoo Finance via yfinance",
+  "american": "SPY",
+  "european": "^SPX",
+  "retrieved_utc": "2026-12-27T08:28:05+00:00",
+  "last_trade_utc": "2026-12-24T18:14:59+00:00",
+  "spy_close": 740.22998046875,
+  "spx_close": 7430.93017578125,
+  "close_date": "2026-12-24",
+  "n_rows": 20378,
+  "n_expiries": 21
+}

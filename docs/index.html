@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>American options by simulation: replicating Longstaff &amp; Schwartz (2001)</title>
+<meta name="description" content="A replication of Longstaff and Schwartz (2001) least-squares Monte Carlo, with the worked example and Tables 1-2 recomputed and the method tested on real SPY American options.">
+<!-- Generated from docs/index.template.html by tools/render.py. Every number comes from reports/results.json. -->
+<style>
+  :root { --ink: #191919; --ink2: #666666; --accent: #1d5fb0; --deep: #0f2f57; --card: #f3f6fa; --line: #dde3ea; --bg: #ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e8ecf0; --ink2: #a8b2bd; --accent: #7fb2ee; --card: #18212b; --line: #2a3644; --bg: #0f151c; }
+    figure img { background: #fff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.6 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  h1, h2, h3 { font-family: Cambria, Georgia, serif; line-height: 1.2; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header.hero { background: #0f2f57; color: #fff; padding: 64px 0 48px; }
+  .hero h1 { font-size: clamp(32px, 5vw, 50px); margin: 0 0 12px; }
+  .hero p.lead { font-size: 20px; color: #e3ecf7; max-width: 780px; margin: 0 0 26px; }
+  .hero .meta { color: #a9c4e6; font-size: 15px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 24px; }
+  .btn { display: inline-block; padding: 11px 18px; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 15px; }
+  .btn.primary { background: #f47230; color: #191919; }
+  .btn.ghost { border: 1.5px solid #a9c4e6; color: #fff; }
+  nav.toc { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  nav.toc .wrap { display: flex; gap: 22px; overflow-x: auto; padding: 12px 24px; font-size: 15px; white-space: nowrap; }
+  nav.toc a { text-decoration: none; color: var(--ink2); }
+  section { padding: 48px 0 8px; }
+  section h2 { font-size: 30px; margin: 0 0 8px; }
+  p.sub { color: var(--ink2); max-width: 800px; margin-top: 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin: 24px 0; }
+  .stat { background: var(--card); border-radius: 12px; padding: 20px; }
+  .stat .n { font-family: Cambria, Georgia, serif; font-size: 40px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+  .stat .l { font-weight: 700; }
+  .stat .s { color: var(--ink2); font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 15px; }
+  th { text-align: left; background: #0f2f57; color: #fff; padding: 9px 11px; font-weight: 600; }
+  td { padding: 9px 11px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .scroll { overflow-x: auto; }
+  figure { margin: 24px 0; }
+  figure img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--ink2); font-size: 14px; margin-top: 8px; }
+  .note { background: var(--card); border-left: 4px solid #f47230; border-radius: 8px; padding: 16px 20px; margin: 24px 0; }
+  code { font-size: 15px; }
+  footer { margin-top: 56px; padding: 28px 0 44px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>American options by simulation</h1>
+    <p class="lead">A replication of Longstaff and Schwartz (2001), the least-squares Monte Carlo method for options with
+      early exercise. The worked example and both tables are recomputed, and the method is then tested on real SPY
+      American options priced with volatilities from the European SPX chain.</p>
+    <div class="btns">
+      <a class="btn primary" href="#results">See the results</a>
+      <a class="btn ghost" href="https://github.com/ShubhamOzza/american-options-lsm-longstaff-schwartz-2001">Code on GitHub</a>
+      <a class="btn ghost" href="https://doi.org/10.1093/rfs/14.1.113">The paper</a>
+    </div>
+    <div class="meta">Shubham Oza &middot; Quantitative finance replication &middot; SPY / SPX snapshot 2026-12-24</div>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#results">Results</a><a href="#table1">Table 1</a><a href="#table2">Table 2</a>
+  <a href="#grid">European to American</a><a href="#spy">Real SPY options</a><a href="#limits">Limits</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="results">
+  <h2>Results at a glance</h2>
+  <div class="stats">
+    <div class="stat"><div class="n">exact</div><div class="l">eight-path worked example</div>
+      <div class="s">regressions, exercise decisions, 0.1144 and 0.0564</div></div>
+    <div class="stat"><div class="n">1.63</div><div class="l">largest |z| on Table 1</div>
+      <div class="s">all 20 simulated values agree with the paper within sampling error</div></div>
+    <div class="stat"><div class="n">80%</div><div class="l">American beats European</div>
+      <div class="s">on SPY quotes where early exercise matters (bar 75%)</div></div>
+    <div class="stat"><div class="n">52%</div><div class="l">inside the SPY bid-ask</div>
+      <div class="s">American price, 533 quotes (European: 28%)</div></div>
+  </div>
+</section>
+
+<section id="table1">
+  <h2>Table 1: twenty American puts</h2>
+  <p class="sub">European values match to three decimals in 20 of 20 rows. The paper's
+    finite-difference benchmark turns out to be the Bermudan option (mean gap 0.0010),
+    the same contract the simulation prices. 0 of 20 simulated values differ from the
+    paper's by more than two standard errors.</p>
+  <div class="scroll"><table><thead><tr><th>S</th><th>sigma</th><th>T</th><th>European (paper)</th><th>European (ours)</th><th>FD (paper)</th><th>FD Bermudan (ours)</th><th>FD American (ours)</th><th>LSM (paper)</th><th>s.e. (paper)</th><th>LSM (ours)</th><th>s.e. (ours)</th><th>z</th></tr></thead><tbody><tr><td>36</td><td>0.20</td><td>1</td><td>3.844</td><td>3.844</td><td>4.478</td><td>4.478</td><td>4.486</td><td>4.472</td><td>0.010</td><td>4.471</td><td>0.009</td><td>-0.07</td></tr><tr><td>36</td><td>0.20</td><td>2</td><td>3.763</td><td>3.763</td><td>4.840</td><td>4.840</td><td>4.848</td><td>4.821</td><td>0.012</td><td>4.831</td><td>0.011</td><td>+0.63</td></tr><tr><td>36</td><td>0.40</td><td>1</td><td>6.711</td><td>6.711</td><td>7.101</td><td>7.101</td><td>7.109</td><td>7.091</td><td>0.020</td><td>7.100</td><td>0.019</td><td>+0.32</td></tr><tr><td>36</td><td>0.40</td><td>2</td><td>7.700</td><td>7.700</td><td>8.508</td><td>8.507</td><td>8.514</td><td>8.488</td><td>0.024</td><td>8.500</td><td>0.023</td><td>+0.36</td></tr><tr><td>38</td><td>0.20</td><td>1</td><td>2.852</td><td>2.852</td><td>3.250</td><td>3.250</td><td>3.257</td><td>3.244</td><td>0.009</td><td>3.248</td><td>0.009</td><td>+0.28</td></tr><tr><td>38</td><td>0.20</td><td>2</td><td>2.991</td><td>2.991</td><td>3.745</td><td>3.745</td><td>3.751</td><td>3.735</td><td>0.011</td><td>3.750</td><td>0.011</td><td>+0.96</td></tr><tr><td>38</td><td>0.40</td><td>1</td><td>5.834</td><td>5.834</td><td>6.148</td><td>6.147</td><td>6.154</td><td>6.139</td><td>0.019</td><td>6.156</td><td>0.019</td><td>+0.64</td></tr><tr><td>38</td><td>0.40</td><td>2</td><td>6.979</td><td>6.979</td><td>7.670</td><td>7.668</td><td>7.675</td><td>7.669</td><td>0.022</td><td>7.685</td><td>0.022</td><td>+0.50</td></tr><tr><td>40</td><td>0.20</td><td>1</td><td>2.066</td><td>2.066</td><td>2.314</td><td>2.314</td><td>2.319</td><td>2.313</td><td>0.009</td><td>2.320</td><td>0.009</td><td>+0.54</td></tr><tr><td>40</td><td>0.20</td><td>2</td><td>2.356</td><td>2.356</td><td>2.885</td><td>2.884</td><td>2.890</td><td>2.879</td><td>0.010</td><td>2.893</td><td>0.011</td><td>+0.96</td></tr><tr><td>40</td><td>0.40</td><td>1</td><td>5.060</td><td>5.060</td><td>5.312</td><td>5.312</td><td>5.318</td><td>5.308</td><td>0.018</td><td>5.331</td><td>0.018</td><td>+0.90</td></tr><tr><td>40</td><td>0.40</td><td>2</td><td>6.326</td><td>6.326</td><td>6.920</td><td>6.917</td><td>6.923</td><td>6.921</td><td>0.022</td><td>6.927</td><td>0.022</td><td>+0.18</td></tr><tr><td>42</td><td>0.20</td><td>1</td><td>1.465</td><td>1.465</td><td>1.617</td><td>1.617</td><td>1.621</td><td>1.617</td><td>0.007</td><td>1.620</td><td>0.008</td><td>+0.31</td></tr><tr><td>42</td><td>0.20</td><td>2</td><td>1.841</td><td>1.841</td><td>2.212</td><td>2.212</td><td>2.217</td><td>2.206</td><td>0.010</td><td>2.205</td><td>0.010</td><td>-0.05</td></tr><tr><td>42</td><td>0.40</td><td>1</td><td>4.379</td><td>4.379</td><td>4.582</td><td>4.582</td><td>4.588</td><td>4.588</td><td>0.017</td><td>4.593</td><td>0.017</td><td>+0.23</td></tr><tr><td>42</td><td>0.40</td><td>2</td><td>5.736</td><td>5.736</td><td>6.248</td><td>6.244</td><td>6.250</td><td>6.243</td><td>0.021</td><td>6.255</td><td>0.021</td><td>+0.41</td></tr><tr><td>44</td><td>0.20</td><td>1</td><td>1.017</td><td>1.017</td><td>1.110</td><td>1.110</td><td>1.113</td><td>1.118</td><td>0.007</td><td>1.116</td><td>0.007</td><td>-0.18</td></tr><tr><td>44</td><td>0.20</td><td>2</td><td>1.429</td><td>1.429</td><td>1.690</td><td>1.690</td><td>1.693</td><td>1.675</td><td>0.009</td><td>1.695</td><td>0.009</td><td>+1.63</td></tr><tr><td>44</td><td>0.40</td><td>1</td><td>3.783</td><td>3.783</td><td>3.948</td><td>3.948</td><td>3.953</td><td>3.957</td><td>0.017</td><td>3.940</td><td>0.016</td><td>-0.73</td></tr><tr><td>44</td><td>0.40</td><td>2</td><td>5.202</td><td>5.202</td><td>5.647</td><td>5.641</td><td>5.647</td><td>5.622</td><td>0.021</td><td>5.627</td><td>0.021</td><td>+0.18</td></tr></tbody></table></div>
+  <figure><img src="figures/fig1_table1_gaps.png" alt="Simulated minus finite-difference values, paper and replication">
+    <figcaption>Simulated minus finite-difference value for each option, with two standard errors.</figcaption></figure>
+</section>
+
+<section id="table2">
+  <h2>Table 2: no overfitting, and a level gap</h2>
+  <p class="sub">Freezing the exercise rule and valuing on fresh paths changes the value by
+    +0.31 and -0.12 cents
+    on average (paper -0.2 and +0.1).
+    The paper's simulated values sit -0.84 cents from the benchmark, ours
+    -0.25. Re-running Table 1 with one shared seed, as the paper appears to have done, moves the average gap between -1.34 and +0.36 cents, which covers the paper's level. None of the implementation variants below lands on it.</p>
+  <div class="scroll"><table><thead><tr><th>Implementation</th><th>Mean LSM - FD (cents)</th><th>s.e. (cents)</th></tr></thead><tbody><tr><td>paper&#x27;s method (in-the-money paths, 4 functions)</td><td>-0.03</td><td>0.11</td></tr><tr><td>regress on all paths</td><td>-1.91</td><td>0.25</td></tr><tr><td>constant + 2 Laguerre terms</td><td>-1.21</td><td>0.15</td></tr><tr><td>Euler-discretised paths</td><td>+0.83</td><td>0.18</td></tr><tr><td>paper, Table 2 in-sample</td><td>-0.84</td><td>n/a</td></tr></tbody></table></div>
+</section>
+
+<section id="grid">
+  <h2>From European to American</h2>
+  <figure><img src="figures/fig2_exercise_dates.png" alt="Put value against the number of exercise dates per year">
+    <figcaption>One exercise date gives the European value 3.8443; unlimited
+      exercise gives 4.4865. LSM tracks finite differences at every grid size.</figcaption></figure>
+</section>
+
+<section id="spy">
+  <h2>Real data: SPY American options</h2>
+  <p class="sub">SPY options are American and SPY pays cash dividends; SPX options on the same index are European.
+    Each SPY option gets the SPX implied volatility at the same log-moneyness, so no SPY price is fitted. The American
+    value uses LSM with daily exercise and the dividend schedule; the European value is Black-76.</p>
+  <div class="scroll"><table><thead><tr><th>Type</th><th>Moneyness</th><th>Quotes</th><th>Median EEP ($)</th><th>Median half-spread ($)</th><th>American |error| (half-spreads)</th><th>European |error| (half-spreads)</th><th>American inside bid-ask</th><th>European inside bid-ask</th></tr></thead><tbody><tr><td>call</td><td>in the money</td><td>137</td><td>0.003</td><td>1.255</td><td>0.38</td><td>0.54</td><td>76%</td><td>67%</td></tr><tr><td>call</td><td>out of the money</td><td>129</td><td>0.048</td><td>0.050</td><td>2.12</td><td>2.63</td><td>26%</td><td>19%</td></tr><tr><td>put</td><td>in the money</td><td>133</td><td>5.041</td><td>1.840</td><td>0.16</td><td>3.11</td><td>85%</td><td>7%</td></tr><tr><td>put</td><td>out of the money</td><td>134</td><td>0.288</td><td>0.050</td><td>2.54</td><td>4.18</td><td>19%</td><td>16%</td></tr></tbody></table></div>
+  <figure><img src="figures/fig3_spy_errors.png" alt="Pricing errors in half-spreads against moneyness for puts and calls">
+    <figcaption>Model minus mid in half-spreads. For in-the-money puts the median miss is 0.16 half-spreads for the American model and 3.11 for the European.</figcaption></figure>
+  <figure><img src="figures/fig4_spy_early_exercise.png" alt="Early-exercise premium of SPY puts by expiry"></figure>
+  <div class="note">Pre-registered tests: where early exercise is worth more than the half-spread
+    (348 quotes), the American price is closer to the mid in
+    80% of them (bar 75%, so it
+    passes). The American price is inside the bid-ask for 52%
+    of all quotes (bar 50%, so it passes). Both 95% intervals reach below
+    their bars. Under the specification I pre-registered, before the spot-timing fix and the no-arbitrage floors, the two
+    shares are 72% and 46%:
+    test 1 fails and test 2 fails.</div>
+</section>
+
+<section id="limits">
+  <h2>Limits</h2>
+  <ul>
+    <li>One snapshot on one day (a half session); delayed Yahoo quotes.</li>
+    <li>Volatility borrowed from SPX; dividends projected from last year's.</li>
+    <li>Two changes were made after the first SPY expiry was priced (spot timing, no-arbitrage floors); both versions are reported.</li>
+  </ul>
+</section>
+
+</main>
+<footer><div class="wrap">Longstaff, F. A. and Schwartz, E. S. (2001). Valuing American Options by Simulation: A Simple
+  Least-Squares Approach. <i>Review of Financial Studies</i> 14(1), 113-147. &middot; Code and data:
+  <a href="https://github.com/ShubhamOzza/american-options-lsm-longstaff-schwartz-2001">GitHub</a></div></footer>
+</body>
+</html>

@@ -2,6 +2,8 @@
 plus tests of implementation choices and the European-to-American exercise-date extension."""
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 
@@ -62,7 +64,7 @@ def table2(targets: dict, tab: pd.DataFrame, rc: dict, K: float, r: float, per_y
     for j, (S0, sig, T) in enumerate(t2["options"]):
         for rep in range(len(t2["in_sample"][j])):
             seed = s["table2"] + 100 * j + rep
-            row = pd.Series({"S": S0, "sigma": sig, "T": T})
+            row = SimpleNamespace(S=S0, sigma=sig, T=T)
             v_in, se_in, betas, _ = _value(row, rc, K, r, seed, per_year)
             v_out, se_out, _, _ = _value(row, rc, K, r, seed + s["table2_out_offset"], per_year, betas=betas)
             rows.append({"S": S0, "sigma": sig, "T": T, "seed": rep + 1, "in": v_in, "se_in": se_in, "out": v_out,
@@ -81,7 +83,7 @@ def variants(tab: pd.DataFrame, targets: dict, rc: dict, K: float, r: float, per
         gaps = []
         for j, (S0, sig, T) in enumerate(targets["table2"]["options"]):
             for rep in range(5):
-                row = pd.Series({"S": S0, "sigma": sig, "T": T})
+                row = SimpleNamespace(S=S0, sigma=sig, T=T)
                 v = _value(row, rc, K, r, rc["seeds"]["variants"] + 100 * j + rep, per_year, **spec[name])[0]
                 gaps.append(v - fd.loc[(S0, sig, T)])
         g = np.array(gaps)

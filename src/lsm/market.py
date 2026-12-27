@@ -106,11 +106,20 @@ def spy_quotes(snap: pd.DataFrame, valuation: pd.Timestamp, mk: dict) -> pd.Data
     return spy.sort_values(["T", "type", "strike"]).reset_index(drop=True)
 
 
-def price_spy(snap, divs, meta, cfg, valuation) -> tuple[pd.DataFrame, dict, dict]:
+def spy_spot(meta: dict, smiles: dict, spec: dict) -> float:
+    """SPY spot for pricing: the closing print, or the close ratio times the SPX spot implied at quote time."""
+    if spec["spot"] == "close":
+        return float(meta["spy_close"])
+    first = min(smiles.values(), key=lambda s: s["T"])
+    return float(meta["spy_close"] / meta["spx_close"] * first["F"] * first["D"])
+
+
+def price_spy(snap, divs, meta, cfg, valuation, spec: dict | None = None) -> tuple[pd.DataFrame, dict, dict]:
     mk = cfg["market"]
+    spec = spec or mk["specification"]
     smiles, curve = spx_smiles(snap, valuation, mk)
     quotes = spy_quotes(snap, valuation, mk)
-    S0 = meta["spy_close"]
+    S0 = spy_spot(meta, smiles, spec)
     basis = BASES[mk["lsm"]["basis"]]
     rows, oos = [], []
     oos_left = int(mk["out_of_sample_check"]["n_options"])
@@ -142,10 +151,13 @@ def price_spy(snap, divs, meta, cfg, valuation) -> tuple[pd.DataFrame, dict, dic
             amer, se, betas, when = lsm(S, dt, q.strike, r, is_call=is_call, basis=basis)
             euro_mc = european_mc(S, dt, q.strike, r, is_call=is_call)
             euro = float(black76(F, q.strike, D, sigma, T, is_call))
+            amer_cv = amer - euro_mc + euro
+            now = max(S0 - q.strike, 0.0) if is_call else max(q.strike - S0, 0.0)
             rows.append({"expiry": exp, "T": T, "type": q.type, "strike": q.strike, "k": k_all[j], "sigma": sigma,
                          "bid": q.bid, "ask": q.ask, "mid": q.mid, "F": F, "D": D, "n_dividends": int(len(dv)),
                          "european": euro, "american_raw": amer, "lsm_se": se, "european_mc": euro_mc,
-                         "american": amer - euro_mc + euro,
+                         "american_cv": amer_cv, "intrinsic_now": now,
+                         "american": max(amer_cv, euro, now) if spec["bounds"] else amer_cv,
                          # share of paths exercised before expiry under the fitted rule
                          "early_exercise_share": float(np.mean((when >= 0) & (when < len(times) - 1)))})
             if j in pick_oos:

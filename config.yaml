@@ -69,6 +69,14 @@ market:
   # Simulation: one exercise date per trading day, 40,000 paths (20,000 + antithetic), common random numbers
   # within an expiry, same basis and scaling as the paper, European control variate.
   lsm: {n_half: 20000, seed: 2026, basis: laguerre}
+  # Changed after the first expiry was priced (see README, "Changes after pre-registration"); the pre-registered
+  # specification is run as well and reported next to the final one.
+  #   spot: close = SPY's 13:00 closing print (pre-registered); spx_implied = SPY/SPX closing ratio times the SPX
+  #         spot implied by put-call parity on the shortest SPX expiry, i.e. measured at the option-quote time.
+  #   bounds: false = LSM value with control variate (pre-registered); true = also floored at the European value
+  #           and at immediate exercise, which any American option is worth at least.
+  specification: {spot: spx_implied, bounds: true}
+  preregistered_specification: {spot: close, bounds: false}
   claims:
     # Pre-registered tests
     # 1. Where the model says early exercise is worth more than the quote's half-spread, the American price

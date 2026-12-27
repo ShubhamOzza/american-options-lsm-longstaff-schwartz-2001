@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>American options by simulation: replicating Longstaff &amp; Schwartz (2001)</title>
+<meta name="description" content="A replication of Longstaff and Schwartz (2001) least-squares Monte Carlo, with the worked example and Tables 1-2 recomputed and the method tested on real SPY American options.">
+<!-- Generated from docs/index.template.html by tools/render.py. Every number comes from reports/results.json. -->
+<style>
+  :root { --ink: #191919; --ink2: #666666; --accent: #1d5fb0; --deep: #0f2f57; --card: #f3f6fa; --line: #dde3ea; --bg: #ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e8ecf0; --ink2: #a8b2bd; --accent: #7fb2ee; --card: #18212b; --line: #2a3644; --bg: #0f151c; }
+    figure img { background: #fff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.6 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  h1, h2, h3 { font-family: Cambria, Georgia, serif; line-height: 1.2; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header.hero { background: #0f2f57; color: #fff; padding: 64px 0 48px; }
+  .hero h1 { font-size: clamp(32px, 5vw, 50px); margin: 0 0 12px; }
+  .hero p.lead { font-size: 20px; color: #e3ecf7; max-width: 780px; margin: 0 0 26px; }
+  .hero .meta { color: #a9c4e6; font-size: 15px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 24px; }
+  .btn { display: inline-block; padding: 11px 18px; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 15px; }
+  .btn.primary { background: #f47230; color: #191919; }
+  .btn.ghost { border: 1.5px solid #a9c4e6; color: #fff; }
+  nav.toc { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  nav.toc .wrap { display: flex; gap: 22px; overflow-x: auto; padding: 12px 24px; font-size: 15px; white-space: nowrap; }
+  nav.toc a { text-decoration: none; color: var(--ink2); }
+  section { padding: 48px 0 8px; }
+  section h2 { font-size: 30px; margin: 0 0 8px; }
+  p.sub { color: var(--ink2); max-width: 800px; margin-top: 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin: 24px 0; }
+  .stat { background: var(--card); border-radius: 12px; padding: 20px; }
+  .stat .n { font-family: Cambria, Georgia, serif; font-size: 40px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+  .stat .l { font-weight: 700; }
+  .stat .s { color: var(--ink2); font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 15px; }
+  th { text-align: left; background: #0f2f57; color: #fff; padding: 9px 11px; font-weight: 600; }
+  td { padding: 9px 11px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .scroll { overflow-x: auto; }
+  figure { margin: 24px 0; }
+  figure img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--ink2); font-size: 14px; margin-top: 8px; }
+  .note { background: var(--card); border-left: 4px solid #f47230; border-radius: 8px; padding: 16px 20px; margin: 24px 0; }
+  code { font-size: 15px; }
+  footer { margin-top: 56px; padding: 28px 0 44px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>American options by simulation</h1>
+    <p class="lead">A replication of Longstaff and Schwartz (2001), the least-squares Monte Carlo method for options with
+      early exercise. The worked example and both tables are recomputed, and the method is then tested on real SPY
+      American options priced with volatilities from the European SPX chain.</p>
+    <div class="btns">
+      <a class="btn primary" href="#results">See the results</a>
+      <a class="btn ghost" href="{{config.project.repo}}">Code on GitHub</a>
+      <a class="btn ghost" href="{{config.paper.url}}">The paper</a>
+    </div>
+    <div class="meta">Shubham Oza &middot; Quantitative finance replication &middot; SPY / SPX snapshot {{results.snapshot.close_date}}</div>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#results">Results</a><a href="#table1">Table 1</a><a href="#table2">Table 2</a>
+  <a href="#grid">European to American</a><a href="#spy">Real SPY options</a><a href="#limits">Limits</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="results">
+  <h2>Results at a glance</h2>
+  <div class="stats">
+    <div class="stat"><div class="n">exact</div><div class="l">eight-path worked example</div>
+      <div class="s">regressions, exercise decisions, {{targets.worked_example.american}} and {{targets.worked_example.european}}</div></div>
+    <div class="stat"><div class="n">{{results.replication.max_abs_z:.2f}}</div><div class="l">largest |z| on Table 1</div>
+      <div class="s">all 20 simulated values agree with the paper within sampling error</div></div>
+    <div class="stat"><div class="n">{{results.market.claims.american_beats_european_share:.0%}}</div><div class="l">American beats European</div>
+      <div class="s">on SPY quotes where early exercise matters (bar {{results.market.claims.american_beats_european_min:.0%}})</div></div>
+    <div class="stat"><div class="n">{{results.market.claims.inside_spread_share:.0%}}</div><div class="l">inside the SPY bid-ask</div>
+      <div class="s">American price, {{results.market.claims.n_quotes}} quotes (European: {{results.market.claims.european_inside_spread_share:.0%}})</div></div>
+  </div>
+</section>
+
+<section id="table1">
+  <h2>Table 1: twenty American puts</h2>
+  <p class="sub">European values match to three decimals in {{results.replication.euro_n_match}} of 20 rows. The paper's
+    finite-difference benchmark turns out to be the Bermudan option (mean gap {{results.replication.fd_bermudan_mean_gap:.4f}}),
+    the same contract the simulation prices. {{results.replication.n_z_over_max}} of 20 simulated values differ from the
+    paper's by more than two standard errors.</p>
+  <div class="scroll">{{htmltable:table1}}</div>
+  <figure><img src="figures/fig1_table1_gaps.png" alt="Simulated minus finite-difference values, paper and replication">
+    <figcaption>Simulated minus finite-difference value for each option, with two standard errors.</figcaption></figure>
+</section>
+
+<section id="table2">
+  <h2>Table 2: no overfitting, and a level gap</h2>
+  <p class="sub">Freezing the exercise rule and valuing on fresh paths changes the value by
+    {{results.replication.table2.ours_mean_diff_36_cents:+.2f}} and {{results.replication.table2.ours_mean_diff_44_cents:+.2f}} cents
+    on average (paper {{results.replication.table2.paper_mean_diff_36_cents:+.1f}} and {{results.replication.table2.paper_mean_diff_44_cents:+.1f}}).
+    The paper's simulated values sit {{results.replication.table2.paper_in_minus_fd_cents:+.2f}} cents from the benchmark, ours
+    {{results.replication.table2.ours_in_minus_fd_cents:+.2f}}. Re-running Table 1 with one shared seed, as the paper appears to have done, moves the average gap between {{results.replication.common_seed_min_cents:+.2f}} and {{results.replication.common_seed_max_cents:+.2f}} cents, which covers the paper's level. None of the implementation variants below lands on it.</p>
+  <div class="scroll">{{htmltable:variants}}</div>
+</section>
+
+<section id="grid">
+  <h2>From European to American</h2>
+  <figure><img src="figures/fig2_exercise_dates.png" alt="Put value against the number of exercise dates per year">
+    <figcaption>One exercise date gives the European value {{results.replication.exercise_grid.european:.4f}}; unlimited
+      exercise gives {{results.replication.exercise_grid.american:.4f}}. LSM tracks finite differences at every grid size.</figcaption></figure>
+</section>
+
+<section id="spy">
+  <h2>Real data: SPY American options</h2>
+  <p class="sub">SPY options are American and SPY pays cash dividends; SPX options on the same index are European.
+    Each SPY option gets the SPX implied volatility at the same log-moneyness, so no SPY price is fitted. The American
+    value uses LSM with daily exercise and the dividend schedule; the European value is Black-76.</p>
+  <div class="scroll">{{htmltable:market_breakdown}}</div>
+  <figure><img src="figures/fig3_spy_errors.png" alt="Pricing errors in half-spreads against moneyness for puts and calls">
+    <figcaption>Model minus mid in half-spreads. For in-the-money puts the median miss is {{results.tables.market_breakdown.rows.2.American |error| (half-spreads)}} half-spreads for the American model and {{results.tables.market_breakdown.rows.2.European |error| (half-spreads)}} for the European.</figcaption></figure>
+  <figure><img src="figures/fig4_spy_early_exercise.png" alt="Early-exercise premium of SPY puts by expiry"></figure>
+  <div class="note">Pre-registered tests: where early exercise is worth more than the half-spread
+    ({{results.market.claims.n_early_exercise_matters}} quotes), the American price is closer to the mid in
+    {{results.market.claims.american_beats_european_share:.0%}} of them (bar {{results.market.claims.american_beats_european_min:.0%}}, so it
+    {{results.market.claims.claim1_holds?passes|fails}}). The American price is inside the bid-ask for {{results.market.claims.inside_spread_share:.0%}}
+    of all quotes (bar {{results.market.claims.inside_spread_min:.0%}}, so it {{results.market.claims.claim2_holds?passes|fails}}). Both 95% intervals reach below
+    their bars. Under the specification I pre-registered, before the spot-timing fix and the no-arbitrage floors, the two
+    shares are {{results.market.preregistered.claims.american_beats_european_share:.0%}} and {{results.market.preregistered.claims.inside_spread_share:.0%}}:
+    test 1 {{results.market.preregistered.claims.claim1_holds?passes|fails}} and test 2 {{results.market.preregistered.claims.claim2_holds?passes|fails}}.</div>
+</section>
+
+<section id="limits">
+  <h2>Limits</h2>
+  <ul>
+    <li>One snapshot on one day (a half session); delayed Yahoo quotes.</li>
+    <li>Volatility borrowed from SPX; dividends projected from last year's.</li>
+    <li>Two changes were made after the first SPY expiry was priced (spot timing, no-arbitrage floors); both versions are reported.</li>
+  </ul>
+</section>
+
+</main>
+<footer><div class="wrap">Longstaff, F. A. and Schwartz, E. S. (2001). Valuing American Options by Simulation: A Simple
+  Least-Squares Approach. <i>Review of Financial Studies</i> 14(1), 113-147. &middot; Code and data:
+  <a href="{{config.project.repo}}">GitHub</a></div></footer>
+</body>
+</html>

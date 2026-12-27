@@ -1,0 +1,777 @@
+{
+  "generated_by": "python -m lsm.run_all",
+  "snapshot": {
+    "source": "Yahoo Finance via yfinance",
+    "american": "SPY",
+    "european": "^SPX",
+    "retrieved_utc": "2026-12-27T08:28:05+00:00",
+    "last_trade_utc": "2026-12-24T18:14:59+00:00",
+    "spy_close": 740.22998046875,
+    "spx_close": 7430.93017578125,
+    "close_date": "2026-12-24",
+    "n_rows": 20378,
+    "n_expiries": 21
+  },
+  "replication": {
+    "worked": {
+      "american": 0.11443433004505696,
+      "european": 0.05638073927026089,
+      "american_match": true,
+      "european_match": true,
+      "coefs_match": true,
+      "coef_t2_x2_unrounded": -1.813576182942439,
+      "dates_match": true
+    },
+    "euro_n_match": 20,
+    "fd_bermudan_mean_gap": 0.001005923244161644,
+    "fd_bermudan_max_gap": 0.005880649932566762,
+    "fd_continuous_mean_gap": 0.005097928327172874,
+    "fd_continuous_mean_signed": 0.005054946563502594,
+    "fd_benchmark_is_bermudan": true,
+    "fd_within_tolerance": true,
+    "n_z_over_max": 0,
+    "max_abs_z": 1.6287473068510911,
+    "ours_within_cent": 15,
+    "paper_within_cent": 16,
+    "paper_claim_within_cent": 16,
+    "ours_se_min": 0.006567839119942412,
+    "ours_se_max": 0.022628264345957824,
+    "ours_mean_gap_cents": 0.2862359395128722,
+    "paper_mean_gap_cents": -0.5949999999999933,
+    "common_seed_min_cents": -1.337969319007426,
+    "common_seed_max_cents": 0.36445124432431975,
+    "n_common_seeds": 8,
+    "table2": {
+      "ours_mean_diff_36_cents": 0.30740063396720974,
+      "ours_mean_diff_44_cents": -0.12129896562825149,
+      "paper_mean_diff_36_cents": -0.2,
+      "paper_mean_diff_44_cents": 0.1,
+      "share_beyond_2_combined_se": 0.0,
+      "share_beyond_2_single_se": 0.0,
+      "paper_claim_share": 0.05,
+      "ours_in_minus_fd_cents": -0.2466809989760449,
+      "ours_out_minus_fd_cents": -0.339731833145524,
+      "paper_in_minus_fd_cents": -0.8368027763244712,
+      "paper_out_minus_fd_cents": -0.7468027763244728,
+      "n": 40
+    },
+    "variants": {
+      "paper": {
+        "mean_gap_cents": -0.026005641237731858,
+        "se_cents": 0.1113416258205301
+      },
+      "all_paths": {
+        "mean_gap_cents": -1.9090544569798185,
+        "se_cents": 0.2527998729390516
+      },
+      "three_functions": {
+        "mean_gap_cents": -1.210635161412793,
+        "se_cents": 0.14951982637295075
+      },
+      "euler": {
+        "mean_gap_cents": 0.8317738388346864,
+        "se_cents": 0.1848001744286624
+      }
+    },
+    "bases": {
+      "max_spread_poly_cents": 0.21488235295423763,
+      "trig_max_shortfall_cents": 1.289678415136386,
+      "raw_laguerre_atm_gap_cents": 74.06024935768443
+    },
+    "exercise_grid": {
+      "european": 3.84430779159684,
+      "american": 4.4864828261745915,
+      "bermudan_50": 4.47768304644432,
+      "max_abs_z": 0.5486208045788863
+    }
+  },
+  "market": {
+    "claims": {
+      "n_quotes": 533,
+      "n_expiries": 7,
+      "n_early_exercise_matters": 348,
+      "n_matters_puts": 248,
+      "n_matters_calls": 100,
+      "american_beats_european_share": 0.7988505747126436,
+      "american_beats_european_ci": [
+        0.6640683797441136,
+        0.8985915492957747
+      ],
+      "american_beats_european_min": 0.75,
+      "claim1_holds": true,
+      "inside_spread_share": 0.5178236397748592,
+      "inside_spread_ci": [
+        0.46247464503042596,
+        0.5634666808149406
+      ],
+      "european_inside_spread_share": 0.275797373358349,
+      "inside_spread_min": 0.5,
+      "claim2_holds": true
+    },
+    "curve": {
+      "r0": 0.046479824614995745,
+      "r1": 0.004976242899162764,
+      "n_expiries": 10
+    },
+    "spy_spot": 739.6022381051707,
+    "n_puts": 267,
+    "n_calls": 266,
+    "expiries": [
+      "2027-01-15",
+      "2027-02-19",
+      "2027-03-19",
+      "2027-04-16",
+      "2027-05-21",
+      "2027-09-17",
+      "2027-12-17"
+    ],
+    "T_min": 0.06058793125317098,
+    "T_max": 0.9811358764586504,
+    "median_half_spread": 0.16499999999999915,
+    "median_lsm_se": 0.1297044743310726,
+    "max_eep": 29.127396328072564,
+    "median_eep_itm_puts": 5.041334619401837,
+    "median_eep_calls": 0.02301778461419958,
+    "control_variate_median_abs": 0.09371961109397375,
+    "american_median_abs_err_hs": 0.8862757290855192,
+    "european_median_abs_err_hs": 2.3758715855311507,
+    "oos_mean_diff": -0.00899620013303487,
+    "oos_max_abs_z": 1.2690400769902435,
+    "oos_n": 12,
+    "preregistered": {
+      "claims": {
+        "n_quotes": 534,
+        "n_expiries": 7,
+        "n_early_exercise_matters": 348,
+        "n_matters_puts": 247,
+        "n_matters_calls": 101,
+        "american_beats_european_share": 0.7212643678160919,
+        "american_beats_european_ci": [
+          0.6103059976897344,
+          0.888052338052338
+        ],
+        "american_beats_european_min": 0.75,
+        "claim1_holds": false,
+        "inside_spread_share": 0.4550561797752809,
+        "inside_spread_ci": [
+          0.4072059026658686,
+          0.4912288369525211
+        ],
+        "european_inside_spread_share": 0.27153558052434457,
+        "inside_spread_min": 0.5,
+        "claim2_holds": false
+      },
+      "spy_spot": 740.22998046875,
+      "n_below_intrinsic": 74,
+      "n_below_european": 90
+    },
+    "spot_shift": -0.6277423635792729,
+    "n_floor_binding_intrinsic": 74,
+    "n_floor_binding_european": 90
+  },
+  "tables": {
+    "worked": {
+      "columns": [
+        "Quantity",
+        "Paper",
+        "Ours"
+      ],
+      "rows": [
+        {
+          "Quantity": "regression at t = 2",
+          "Paper": "-1.070 +2.983 -1.813",
+          "Ours": "-1.070 +2.983 -1.814"
+        },
+        {
+          "Quantity": "regression at t = 1",
+          "Paper": "+2.038 -3.335 +1.356",
+          "Ours": "+2.038 -3.335 +1.356"
+        },
+        {
+          "Quantity": "exercise date by path (0 = never)",
+          "Paper": "[0, 0, 3, 1, 0, 1, 1, 1]",
+          "Ours": "[0, 0, 3, 1, 0, 1, 1, 1]"
+        },
+        {
+          "Quantity": "American put",
+          "Paper": "0.1144",
+          "Ours": "0.1144"
+        },
+        {
+          "Quantity": "European put",
+          "Paper": "0.0564",
+          "Ours": "0.0564"
+        }
+      ]
+    },
+    "table1": {
+      "columns": [
+        "S",
+        "sigma",
+        "T",
+        "European (paper)",
+        "European (ours)",
+        "FD (paper)",
+        "FD Bermudan (ours)",
+        "FD American (ours)",
+        "LSM (paper)",
+        "s.e. (paper)",
+        "LSM (ours)",
+        "s.e. (ours)",
+        "z"
+      ],
+      "rows": [
+        {
+          "S": "36",
+          "sigma": "0.20",
+          "T": "1",
+          "European (paper)": "3.844",
+          "European (ours)": "3.844",
+          "FD (paper)": "4.478",
+          "FD Bermudan (ours)": "4.478",
+          "FD American (ours)": "4.486",
+          "LSM (paper)": "4.472",
+          "s.e. (paper)": "0.010",
+          "LSM (ours)": "4.471",
+          "s.e. (ours)": "0.009",
+          "z": "-0.07"
+        },
+        {
+          "S": "36",
+          "sigma": "0.20",
+          "T": "2",
+          "European (paper)": "3.763",
+          "European (ours)": "3.763",
+          "FD (paper)": "4.840",
+          "FD Bermudan (ours)": "4.840",
+          "FD American (ours)": "4.848",
+          "LSM (paper)": "4.821",
+          "s.e. (paper)": "0.012",
+          "LSM (ours)": "4.831",
+          "s.e. (ours)": "0.011",
+          "z": "+0.63"
+        },
+        {
+          "S": "36",
+          "sigma": "0.40",
+          "T": "1",
+          "European (paper)": "6.711",
+          "European (ours)": "6.711",
+          "FD (paper)": "7.101",
+          "FD Bermudan (ours)": "7.101",
+          "FD American (ours)": "7.109",
+          "LSM (paper)": "7.091",
+          "s.e. (paper)": "0.020",
+          "LSM (ours)": "7.100",
+          "s.e. (ours)": "0.019",
+          "z": "+0.32"
+        },
+        {
+          "S": "36",
+          "sigma": "0.40",
+          "T": "2",
+          "European (paper)": "7.700",
+          "European (ours)": "7.700",
+          "FD (paper)": "8.508",
+          "FD Bermudan (ours)": "8.507",
+          "FD American (ours)": "8.514",
+          "LSM (paper)": "8.488",
+          "s.e. (paper)": "0.024",
+          "LSM (ours)": "8.500",
+          "s.e. (ours)": "0.023",
+          "z": "+0.36"
+        },
+        {
+          "S": "38",
+          "sigma": "0.20",
+          "T": "1",
+          "European (paper)": "2.852",
+          "European (ours)": "2.852",
+          "FD (paper)": "3.250",
+          "FD Bermudan (ours)": "3.250",
+          "FD American (ours)": "3.257",
+          "LSM (paper)": "3.244",
+          "s.e. (paper)": "0.009",
+          "LSM (ours)": "3.248",
+          "s.e. (ours)": "0.009",
+          "z": "+0.28"
+        },
+        {
+          "S": "38",
+          "sigma": "0.20",
+          "T": "2",
+          "European (paper)": "2.991",
+          "European (ours)": "2.991",
+          "FD (paper)": "3.745",
+          "FD Bermudan (ours)": "3.745",
+          "FD American (ours)": "3.751",
+          "LSM (paper)": "3.735",
+          "s.e. (paper)": "0.011",
+          "LSM (ours)": "3.750",
+          "s.e. (ours)": "0.011",
+          "z": "+0.96"
+        },
+        {
+          "S": "38",
+          "sigma": "0.40",
+          "T": "1",
+          "European (paper)": "5.834",
+          "European (ours)": "5.834",
+          "FD (paper)": "6.148",
+          "FD Bermudan (ours)": "6.147",
+          "FD American (ours)": "6.154",
+          "LSM (paper)": "6.139",
+          "s.e. (paper)": "0.019",
+          "LSM (ours)": "6.156",
+          "s.e. (ours)": "0.019",
+          "z": "+0.64"
+        },
+        {
+          "S": "38",
+          "sigma": "0.40",
+          "T": "2",
+          "European (paper)": "6.979",
+          "European (ours)": "6.979",
+          "FD (paper)": "7.670",
+          "FD Bermudan (ours)": "7.668",
+          "FD American (ours)": "7.675",
+          "LSM (paper)": "7.669",
+          "s.e. (paper)": "0.022",
+          "LSM (ours)": "7.685",
+          "s.e. (ours)": "0.022",
+          "z": "+0.50"
+        },
+        {
+          "S": "40",
+          "sigma": "0.20",
+          "T": "1",
+          "European (paper)": "2.066",
+          "European (ours)": "2.066",
+          "FD (paper)": "2.314",
+          "FD Bermudan (ours)": "2.314",
+          "FD American (ours)": "2.319",
+          "LSM (paper)": "2.313",
+          "s.e. (paper)": "0.009",
+          "LSM (ours)": "2.320",
+          "s.e. (ours)": "0.009",
+          "z": "+0.54"
+        },
+        {
+          "S": "40",
+          "sigma": "0.20",
+          "T": "2",
+          "European (paper)": "2.356",
+          "European (ours)": "2.356",
+          "FD (paper)": "2.885",
+          "FD Bermudan (ours)": "2.884",
+          "FD American (ours)": "2.890",
+          "LSM (paper)": "2.879",
+          "s.e. (paper)": "0.010",
+          "LSM (ours)": "2.893",
+          "s.e. (ours)": "0.011",
+          "z": "+0.96"
+        },
+        {
+          "S": "40",
+          "sigma": "0.40",
+          "T": "1",
+          "European (paper)": "5.060",
+          "European (ours)": "5.060",
+          "FD (paper)": "5.312",
+          "FD Bermudan (ours)": "5.312",
+          "FD American (ours)": "5.318",
+          "LSM (paper)": "5.308",
+          "s.e. (paper)": "0.018",
+          "LSM (ours)": "5.331",
+          "s.e. (ours)": "0.018",
+          "z": "+0.90"
+        },
+        {
+          "S": "40",
+          "sigma": "0.40",
+          "T": "2",
+          "European (paper)": "6.326",
+          "European (ours)": "6.326",
+          "FD (paper)": "6.920",
+          "FD Bermudan (ours)": "6.917",
+          "FD American (ours)": "6.923",
+          "LSM (paper)": "6.921",
+          "s.e. (paper)": "0.022",
+          "LSM (ours)": "6.927",
+          "s.e. (ours)": "0.022",
+          "z": "+0.18"
+        },
+        {
+          "S": "42",
+          "sigma": "0.20",
+          "T": "1",
+          "European (paper)": "1.465",
+          "European (ours)": "1.465",
+          "FD (paper)": "1.617",
+          "FD Bermudan (ours)": "1.617",
+          "FD American (ours)": "1.621",
+          "LSM (paper)": "1.617",
+          "s.e. (paper)": "0.007",
+          "LSM (ours)": "1.620",
+          "s.e. (ours)": "0.008",
+          "z": "+0.31"
+        },
+        {
+          "S": "42",
+          "sigma": "0.20",
+          "T": "2",
+          "European (paper)": "1.841",
+          "European (ours)": "1.841",
+          "FD (paper)": "2.212",
+          "FD Bermudan (ours)": "2.212",
+          "FD American (ours)": "2.217",
+          "LSM (paper)": "2.206",
+          "s.e. (paper)": "0.010",
+          "LSM (ours)": "2.205",
+          "s.e. (ours)": "0.010",
+          "z": "-0.05"
+        },
+        {
+          "S": "42",
+          "sigma": "0.40",
+          "T": "1",
+          "European (paper)": "4.379",
+          "European (ours)": "4.379",
+          "FD (paper)": "4.582",
+          "FD Bermudan (ours)": "4.582",
+          "FD American (ours)": "4.588",
+          "LSM (paper)": "4.588",
+          "s.e. (paper)": "0.017",
+          "LSM (ours)": "4.593",
+          "s.e. (ours)": "0.017",
+          "z": "+0.23"
+        },
+        {
+          "S": "42",
+          "sigma": "0.40",
+          "T": "2",
+          "European (paper)": "5.736",
+          "European (ours)": "5.736",
+          "FD (paper)": "6.248",
+          "FD Bermudan (ours)": "6.244",
+          "FD American (ours)": "6.250",
+          "LSM (paper)": "6.243",
+          "s.e. (paper)": "0.021",
+          "LSM (ours)": "6.255",
+          "s.e. (ours)": "0.021",
+          "z": "+0.41"
+        },
+        {
+          "S": "44",
+          "sigma": "0.20",
+          "T": "1",
+          "European (paper)": "1.017",
+          "European (ours)": "1.017",
+          "FD (paper)": "1.110",
+          "FD Bermudan (ours)": "1.110",
+          "FD American (ours)": "1.113",
+          "LSM (paper)": "1.118",
+          "s.e. (paper)": "0.007",
+          "LSM (ours)": "1.116",
+          "s.e. (ours)": "0.007",
+          "z": "-0.18"
+        },
+        {
+          "S": "44",
+          "sigma": "0.20",
+          "T": "2",
+          "European (paper)": "1.429",
+          "European (ours)": "1.429",
+          "FD (paper)": "1.690",
+          "FD Bermudan (ours)": "1.690",
+          "FD American (ours)": "1.693",
+          "LSM (paper)": "1.675",
+          "s.e. (paper)": "0.009",
+          "LSM (ours)": "1.695",
+          "s.e. (ours)": "0.009",
+          "z": "+1.63"
+        },
+        {
+          "S": "44",
+          "sigma": "0.40",
+          "T": "1",
+          "European (paper)": "3.783",
+          "European (ours)": "3.783",
+          "FD (paper)": "3.948",
+          "FD Bermudan (ours)": "3.948",
+          "FD American (ours)": "3.953",
+          "LSM (paper)": "3.957",
+          "s.e. (paper)": "0.017",
+          "LSM (ours)": "3.940",
+          "s.e. (ours)": "0.016",
+          "z": "-0.73"
+        },
+        {
+          "S": "44",
+          "sigma": "0.40",
+          "T": "2",
+          "European (paper)": "5.202",
+          "European (ours)": "5.202",
+          "FD (paper)": "5.647",
+          "FD Bermudan (ours)": "5.641",
+          "FD American (ours)": "5.647",
+          "LSM (paper)": "5.622",
+          "s.e. (paper)": "0.021",
+          "LSM (ours)": "5.627",
+          "s.e. (ours)": "0.021",
+          "z": "+0.18"
+        }
+      ]
+    },
+    "variants": {
+      "columns": [
+        "Implementation",
+        "Mean LSM - FD (cents)",
+        "s.e. (cents)"
+      ],
+      "rows": [
+        {
+          "Implementation": "paper's method (in-the-money paths, 4 functions)",
+          "Mean LSM - FD (cents)": "-0.03",
+          "s.e. (cents)": "0.11"
+        },
+        {
+          "Implementation": "regress on all paths",
+          "Mean LSM - FD (cents)": "-1.91",
+          "s.e. (cents)": "0.25"
+        },
+        {
+          "Implementation": "constant + 2 Laguerre terms",
+          "Mean LSM - FD (cents)": "-1.21",
+          "s.e. (cents)": "0.15"
+        },
+        {
+          "Implementation": "Euler-discretised paths",
+          "Mean LSM - FD (cents)": "+0.83",
+          "s.e. (cents)": "0.18"
+        },
+        {
+          "Implementation": "paper, Table 2 in-sample",
+          "Mean LSM - FD (cents)": "-0.84",
+          "s.e. (cents)": "n/a"
+        }
+      ]
+    },
+    "bases": {
+      "columns": [
+        "S",
+        "sigma",
+        "T",
+        "FD Bermudan",
+        "Laguerre (S/K)",
+        "1, S, S^2, S^3",
+        "Hermite",
+        "sin / cos",
+        "Laguerre on raw S"
+      ],
+      "rows": [
+        {
+          "S": "36",
+          "sigma": "0.2",
+          "T": "1",
+          "FD Bermudan": "4.478",
+          "Laguerre (S/K)": "4.476",
+          "1, S, S^2, S^3": "4.475",
+          "Hermite": "4.475",
+          "sin / cos": "4.463",
+          "Laguerre on raw S": "4.408"
+        },
+        {
+          "S": "36",
+          "sigma": "0.4",
+          "T": "2",
+          "FD Bermudan": "8.507",
+          "Laguerre (S/K)": "8.504",
+          "1, S, S^2, S^3": "8.504",
+          "Hermite": "8.504",
+          "sin / cos": "8.501",
+          "Laguerre on raw S": "7.766"
+        },
+        {
+          "S": "40",
+          "sigma": "0.2",
+          "T": "1",
+          "FD Bermudan": "2.314",
+          "Laguerre (S/K)": "2.308",
+          "1, S, S^2, S^3": "2.308",
+          "Hermite": "2.308",
+          "sin / cos": "2.304",
+          "Laguerre on raw S": "2.255"
+        },
+        {
+          "S": "40",
+          "sigma": "0.4",
+          "T": "2",
+          "FD Bermudan": "6.917",
+          "Laguerre (S/K)": "6.921",
+          "1, S, S^2, S^3": "6.922",
+          "Hermite": "6.922",
+          "sin / cos": "6.919",
+          "Laguerre on raw S": "6.283"
+        },
+        {
+          "S": "44",
+          "sigma": "0.2",
+          "T": "1",
+          "FD Bermudan": "1.110",
+          "Laguerre (S/K)": "1.106",
+          "1, S, S^2, S^3": "1.106",
+          "Hermite": "1.106",
+          "sin / cos": "1.107",
+          "Laguerre on raw S": "1.079"
+        },
+        {
+          "S": "44",
+          "sigma": "0.4",
+          "T": "2",
+          "FD Bermudan": "5.641",
+          "Laguerre (S/K)": "5.639",
+          "1, S, S^2, S^3": "5.637",
+          "Hermite": "5.637",
+          "sin / cos": "5.639",
+          "Laguerre on raw S": "5.116"
+        }
+      ]
+    },
+    "grid": {
+      "columns": [
+        "Exercise dates / yr",
+        "European",
+        "FD Bermudan",
+        "LSM",
+        "s.e.",
+        "American"
+      ],
+      "rows": [
+        {
+          "Exercise dates / yr": 1,
+          "European": "3.8443",
+          "FD Bermudan": "3.8442",
+          "LSM": "3.8474",
+          "s.e.": "0.0137",
+          "American": "4.4865"
+        },
+        {
+          "Exercise dates / yr": 2,
+          "European": "3.8443",
+          "FD Bermudan": "4.1984",
+          "LSM": "4.1991",
+          "s.e.": "0.0119",
+          "American": "4.4865"
+        },
+        {
+          "Exercise dates / yr": 4,
+          "European": "3.8443",
+          "FD Bermudan": "4.3615",
+          "LSM": "4.3611",
+          "s.e.": "0.0105",
+          "American": "4.4865"
+        },
+        {
+          "Exercise dates / yr": 12,
+          "European": "3.8443",
+          "FD Bermudan": "4.4500",
+          "LSM": "4.4521",
+          "s.e.": "0.0095",
+          "American": "4.4865"
+        },
+        {
+          "Exercise dates / yr": 25,
+          "European": "3.8443",
+          "FD Bermudan": "4.4690",
+          "LSM": "4.4730",
+          "s.e.": "0.0093",
+          "American": "4.4865"
+        },
+        {
+          "Exercise dates / yr": 50,
+          "European": "3.8443",
+          "FD Bermudan": "4.4777",
+          "LSM": "4.4815",
+          "s.e.": "0.0092",
+          "American": "4.4865"
+        },
+        {
+          "Exercise dates / yr": 100,
+          "European": "3.8443",
+          "FD Bermudan": "4.4821",
+          "LSM": "4.4872",
+          "s.e.": "0.0093",
+          "American": "4.4865"
+        },
+        {
+          "Exercise dates / yr": 250,
+          "European": "3.8443",
+          "FD Bermudan": "4.4848",
+          "LSM": "4.4805",
+          "s.e.": "0.0090",
+          "American": "4.4865"
+        }
+      ]
+    },
+    "market_breakdown": {
+      "columns": [
+        "Type",
+        "Moneyness",
+        "Quotes",
+        "Median EEP ($)",
+        "Median half-spread ($)",
+        "American |error| (half-spreads)",
+        "European |error| (half-spreads)",
+        "American inside bid-ask",
+        "European inside bid-ask"
+      ],
+      "rows": [
+        {
+          "Type": "call",
+          "Moneyness": "in the money",
+          "Quotes": 137,
+          "Median EEP ($)": "0.003",
+          "Median half-spread ($)": "1.255",
+          "American |error| (half-spreads)": "0.38",
+          "European |error| (half-spreads)": "0.54",
+          "American inside bid-ask": "76%",
+          "European inside bid-ask": "67%"
+        },
+        {
+          "Type": "call",
+          "Moneyness": "out of the money",
+          "Quotes": 129,
+          "Median EEP ($)": "0.048",
+          "Median half-spread ($)": "0.050",
+          "American |error| (half-spreads)": "2.12",
+          "European |error| (half-spreads)": "2.63",
+          "American inside bid-ask": "26%",
+          "European inside bid-ask": "19%"
+        },
+        {
+          "Type": "put",
+          "Moneyness": "in the money",
+          "Quotes": 133,
+          "Median EEP ($)": "5.041",
+          "Median half-spread ($)": "1.840",
+          "American |error| (half-spreads)": "0.16",
+          "European |error| (half-spreads)": "3.11",
+          "American inside bid-ask": "85%",
+          "European inside bid-ask": "7%"
+        },
+        {
+          "Type": "put",
+          "Moneyness": "out of the money",
+          "Quotes": 134,
+          "Median EEP ($)": "0.288",
+          "Median half-spread ($)": "0.050",
+          "American |error| (half-spreads)": "2.54",
+          "European |error| (half-spreads)": "4.18",
+          "American inside bid-ask": "19%",
+          "European inside bid-ask": "16%"
+        }
+      ]
+    }
+  }
+}

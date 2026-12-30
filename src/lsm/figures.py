@@ -83,3 +83,21 @@ def fig_market_eep(df: pd.DataFrame, out) -> None:
     ax.legend(fontsize=8, ncol=2, loc="upper left")
     fig.savefig(out)
     plt.close(fig)
+
+
+def fig_duality(d: pd.DataFrame, z: float, out) -> None:
+    """Recheck: lower bound (LSM rule on fresh paths) and dual upper bound around the finite-difference value."""
+    fig, ax = plt.subplots(figsize=(11, 4.9))
+    x = np.arange(len(d))
+    ax.errorbar(x - 0.15, 100 * (d["low"] - d["fd_bermudan"]), yerr=100 * z * d["low_se"], fmt="o",
+                color=vs.SERIES[0], ms=5, capsize=2, label=f"lower bound: LSM rule on fresh paths ({z:g} s.e.)")
+    ax.errorbar(x + 0.15, 100 * (d["up"] - d["fd_bermudan"]), yerr=100 * z * d["up_se"], fmt="s",
+                color=vs.SERIES[1], ms=5, capsize=2, label=f"upper bound: dual, Glasserman 8.7 ({z:g} s.e.)")
+    ax.axhline(0, color=vs.INK_2, lw=0.8, label="finite-difference value")
+    ax.set_xticks(x, [f"{r.S:.0f} / {r.sigma:.1f} / {r.T:.0f}" for r in d.itertuples()], rotation=70, fontsize=8)
+    ax.set(ylabel="cents from finite differences", xlabel="S / sigma / T",
+           title="Table 1 options: lower and upper bounds around the finite-difference value")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=3, frameon=False)
+    fig.tight_layout()
+    fig.savefig(out)
+    plt.close(fig)

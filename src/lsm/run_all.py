@@ -24,6 +24,7 @@ from .config import ROOT, load_config, load_targets, path
 from .data import download_snapshot, load_snapshot
 from .market import breakdown, claims, price_spy
 from .replicate import run_replication
+from . import duality
 
 
 def _clean(x):
@@ -43,6 +44,20 @@ def _clean(x):
 def table(df: pd.DataFrame, fmt: dict) -> dict:
     rows = [{c: (fmt[c](v) if c in fmt else v) for c, v in r.items()} for r in df.to_dict("records")]
     return {"columns": list(df.columns), "rows": rows}
+
+
+def snapshot_profile(snap: pd.DataFrame, divs: pd.DataFrame, meta: dict) -> dict:
+    """What the raw chains look like before any filter, for the notebook's data section."""
+    day = pd.Timestamp(meta["close_date"]).date()
+    last = pd.to_datetime(snap["lastTradeDate"], utc=True, errors="coerce").dt.tz_convert("America/New_York").dt.date
+    out = {"n_rows": int(len(snap)), "n_dividends": int(len(divs)),
+           "first_dividend": str(divs["ex_date"].min()), "last_dividend": str(divs["ex_date"].max())}
+    for u, g in snap.groupby("underlying"):
+        key = u.lower().lstrip("^")
+        out[key] = {"quotes": int(len(g)), "expiries": int(g["expiry"].nunique()),
+                    "share_zero_bid": float((g["bid"] <= 0).mean()),
+                    "share_traded_on_day": float((last[g.index] == day).mean())}
+    return out
 
 
 def summarise_replication(rep: dict, targets: dict, cfg: dict) -> tuple[dict, dict]:
@@ -193,6 +208,14 @@ def main(argv=None) -> None:
         df, curve, extra = price_spy(snap, divs, meta, cfg, val)
         df_pre, _, extra_pre = price_spy(snap, divs, meta, cfg, val, cfg["market"]["preregistered_specification"])
         cache.write_bytes(pickle.dumps((rep, df, extra, curve, meta, df_pre, extra_pre)))
+    # Recheck extension (config.yaml, recheck): duality bounds for Table 1, cached on its own because it is slow.
+    dual_cache = out_dir / ".dual.pkl"
+    if args.from_cache and dual_cache.exists():
+        dual = pickle.loads(dual_cache.read_bytes())
+    else:
+        print("duality bounds for Table 1", flush=True)
+        dual = duality.duality_table(rep["table1"], cfg, targets)
+        dual_cache.write_bytes(pickle.dumps(dual))
     print("3/3 outputs", flush=True)
     s_rep, t_rep = summarise_replication(rep, targets, cfg)
     s_mkt, t_mkt = summarise_market(df, extra, curve, meta, cfg)
@@ -200,20 +223,31 @@ def main(argv=None) -> None:
                               "n_below_intrinsic": int((df_pre["american"] < df_pre["intrinsic_now"] - 1e-9).sum()),
                               "n_below_european": int((df_pre["american"] < df_pre["european"] - 1e-9).sum())}
     s_mkt["spot_shift"] = extra["spy_spot"] - extra_pre["spy_spot"]
+    s_mkt["profile"] = snapshot_profile(*load_snapshot(cfg))
     s_mkt["n_floor_binding_intrinsic"] = int((df["american_cv"] < df["intrinsic_now"]).sum())
     s_mkt["n_floor_binding_european"] = int((df["american_cv"] < df["european"]).sum())
+    s_rep["duality"] = duality.summarise(dual, cfg)
+    t_dual = table(dual[["S", "sigma", "T", "fd_bermudan", "low", "low_se", "up", "up_se", "gap", "fd_inside"]].rename(
+        columns={"sigma": "σ", "fd_bermudan": "Finite differences", "low": "Lower bound", "low_se": "s.e.",
+                 "up": "Upper bound (dual)", "up_se": "s.e. (dual)", "gap": "Gap", "fd_inside": "FD inside"}),
+        {"S": lambda v: f"{v:.0f}", "σ": lambda v: f"{v:.1f}", "T": lambda v: f"{v:.0f}",
+         "Finite differences": lambda v: f"{v:.3f}", "Lower bound": lambda v: f"{v:.3f}", "s.e.": lambda v: f"{v:.3f}",
+         "Upper bound (dual)": lambda v: f"{v:.3f}", "s.e. (dual)": lambda v: f"{v:.3f}", "Gap": lambda v: f"{v:.3f}",
+         "FD inside": lambda v: "yes" if v else "no"})
     results = {"generated_by": "python -m lsm.run_all", "snapshot": meta, "replication": s_rep, "market": s_mkt,
-               "tables": {**t_rep, **t_mkt}}
+               "tables": {**t_rep, **t_mkt, "duality": t_dual}}
     (out_dir / "results.json").write_text(json.dumps(_clean(results), indent=2), encoding="utf-8", newline="\n")
     rep["table1"].to_csv(out_dir / "table1.csv", index=False, lineterminator="\n")
     rep["table2"].to_csv(out_dir / "table2.csv", index=False, lineterminator="\n")
     df.to_csv(out_dir / "spy_pricing.csv", index=False, lineterminator="\n", float_format="%.6g")
     df_pre.to_csv(out_dir / "spy_pricing_preregistered.csv", index=False, lineterminator="\n", float_format="%.6g")
     extra["oos"].to_csv(out_dir / "spy_out_of_sample.csv", index=False, lineterminator="\n")
+    dual.to_csv(out_dir / "table1_duality.csv", index=False, lineterminator="\n")
     figures.fig_table1(rep["table1"], fig_dir / "fig1_table1_gaps.png")
     figures.fig_exercise_grid(rep["exercise_grid"], cfg, fig_dir / "fig2_exercise_dates.png")
     figures.fig_market_errors(df, fig_dir / "fig3_spy_errors.png")
     figures.fig_market_eep(df, fig_dir / "fig4_spy_early_exercise.png")
+    figures.fig_duality(dual, cfg["recheck"]["duality"]["z"], fig_dir / "fig5_duality_bounds.png")
     shutil.copytree(fig_dir, path("docs") / "figures", dirs_exist_ok=True)
     subprocess.run([sys.executable, str(ROOT / "tools" / "render.py")], check=True)
     print(f"done in {time.time() - t0:.0f} s")

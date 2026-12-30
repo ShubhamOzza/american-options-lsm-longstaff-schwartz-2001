@@ -37,6 +37,8 @@ SPY and SPX option chains and SPY's dividend history, from one snapshot stored i
 The replication is judged against the paper's printed values with tolerances fixed in `config.yaml`. The market
 test is judged against SPY bids and asks with two pass marks fixed before pricing. In both settings the exercise
 rule is also frozen and applied to fresh paths, to check for overfitting.
+A later recheck, marked as added after the results in `config.yaml`, brackets each Table 1 price between the LSM
+value on fresh paths (a lower bound) and a dual upper bound (Glasserman 2004, Section 8.7).
 
 ## Known limitations
 
@@ -48,3 +50,9 @@ rule is also frozen and applied to fresh paths, to check for overfitting.
   during its life.
 * Two parts of the market specification changed after the first expiry was priced. Both versions are reported, and
   under the pre-registered one both market tests fail.
+
+## References
+
+* Longstaff, F. A. and Schwartz, E. S. (2001). Valuing American options by simulation: a simple least-squares
+  approach. *Review of Financial Studies*, 14(1), 113-147.
+* Glasserman, P. (2004). *Monte Carlo Methods in Financial Engineering*. Springer.

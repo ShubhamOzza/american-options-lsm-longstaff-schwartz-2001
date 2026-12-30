@@ -23,25 +23,38 @@ from render import load_context, render_text  # noqa: E402
 OUT = ROOT / "notebooks" / "Longstaff_Schwartz_2001_Replication.ipynb"
 
 CELLS = [
-("md", """# American options by simulation: a replication of Longstaff & Schwartz (2001)
+("md", """# Can a regression decide when to exercise an American option?
 
-**Paper:** {{config.paper.citation}}
+Replication of Longstaff, F. A. and Schwartz, E. S. (2001), "Valuing American Options by Simulation: A Simple
+Least-Squares Approach", Review of Financial Studies 14(1), 113-147 ([doi]({{config.paper.url}})). Part of my MS
+FinTech portfolio at UT Dallas.
 
-**The paper's claim.** An option with early exercise can be priced by plain Monte Carlo simulation. The hard part
-is deciding, on each simulated path, whether to exercise or wait. Longstaff and Schwartz estimate the value of
-waiting with an ordinary least-squares regression across the paths, working backwards from expiry. They show the
-method on an eight-path example and on 20 American puts (Table 1), where the simulated prices land within about a
-cent of a finite-difference solution.
+Short version. An option with early exercise can be priced by Monte Carlo if, on each simulated path, the holder
+can tell whether to exercise or wait. Longstaff and Schwartz estimate the value of waiting with an ordinary
+least-squares regression across the paths, working back from expiry. I rebuilt the method and checked it against
+every number the paper prints for its eight-path example, its 20 American puts (Table 1), its overfitting test
+(Table 2) and its basis-function test (Section 8.3). Then I took it to {{results.market.claims.n_quotes}} real SPY
+puts and calls, priced with volatilities from the European SPX chain at the same moment, with two pass marks
+committed before I priced a single SPY option. In the recheck I added upper bounds from the dual of the stopping
+problem (Glasserman 2004, Section 8.7).
 
-**What I did.** I rebuilt the method from the paper and checked it against every number it prints for the worked
-example, Table 1, the overfitting test in Table 2 and the basis-function test in Section 8.3. Then I took it to real
-American options: {{results.market.claims.n_quotes}} SPY puts and calls from one market snapshot, priced with
-volatilities taken from the European SPX option chain at the same moment. The two pass marks for that test were
-written into `config.yaml` and committed before I priced a single SPY option.
+Main results. The worked example matches exactly, {{results.replication.euro_n_match}} of 20 Black-Scholes values
+match, and every simulated Table 1 value is within two standard errors of the paper's (largest |z|
+{{results.replication.max_abs_z:.2f}}). The paper's benchmark turns out to be the 50-date Bermudan option. For all
+{{results.replication.duality.n}} options the finite-difference value sits between the LSM lower bound and the dual
+upper bound. On SPY the American model passes both tests on the final specification
+({{results.market.claims.american_beats_european_share:.0%}} and {{results.market.claims.inside_spread_share:.0%}}),
+but with intervals that reach below the bars, and fails both on the specification I registered. Section 14 goes
+through what replicates and what does not.
 
-**How to read this notebook.** The fast steps are computed live below. The full tables and the SPY run take about
-a quarter of an hour, so those cells read `reports/`, which `python -m lsm.run_all` writes. Every number in the text
-is filled in from those files when the notebook is built; none is typed by hand."""),
+The fast steps are computed live below. The full tables, the SPY run and the bounds take about twenty minutes, so
+those cells read `reports/`, which `python -m lsm.run_all` writes. Every number in the text is filled in from those
+files when the notebook is built."""),
+
+("md", """## 0. Setup
+
+Imports, the project paths, the settings in `config.yaml`, the paper's numbers in `paper/targets.json` and the
+results of the full run."""),
 
 ("code", """import json, sys
 from pathlib import Path
@@ -64,9 +77,9 @@ tab = lambda name: pd.DataFrame(res["tables"][name]["rows"])
 pd.set_option("display.width", 160)
 vs.apply()"""),
 
-("md", """## 1. The problem and the idea
+("md", """## 1. The paper in one page
 
-An American put lets its holder sell the stock at the strike on any exercise date up to expiry. On each date the
+The problem. An American put lets its holder sell the stock at the strike on any exercise date up to expiry. On each date the
 holder compares two numbers: what exercising pays now, K - S, and what keeping the option is worth. The second
 number is the expected discounted value of the option's future cash flows given everything known today. That
 conditional expectation is the whole difficulty. A binomial tree or a finite-difference grid gets it from the
@@ -80,22 +93,87 @@ value of waiting. Where exercising now pays more than that, the path exercises, 
 Two details matter. The regression uses only in-the-money paths, because exercise is only a question when it pays
 something, and the fit is better in the region where the decision is made. And the method works because a
 conditional expectation is the least-squares projection of the future cash flow onto functions of the current
-state, so with enough paths and a flexible enough basis, the regression converges to it."""),
+state, so with enough paths and a flexible enough basis, the regression converges to it.
 
-("md", """## 2. Design
+What the paper does, in order:
+
+1. Section 1: the method on eight paths and three exercise dates, every regression and decision printed.
+2. Section 2: the general algorithm, with weighted Laguerre polynomials as the basis.
+3. Section 3 and Table 1: 20 American puts (K = {{targets.table1.strike}}, r = {{targets.table1.rate:.0%}},
+   {{targets.table1.exercise_per_year}} exercise dates a year), simulated against Black-Scholes and finite differences.
+4. Table 2: the exercise rule fitted on one set of paths and valued on another, to test for overfitting.
+5. Section 8.3: other bases (powers, Hermite, trigonometric) give about the same values, and prices should be scaled.
+
+In pseudo code:
+
+```
+paths  = n GBM paths plus their antithetic mirrors, m exercise dates a year
+cash   = payoff at expiry
+for t from the second-last date back to the first:
+    discount cash one step
+    itm    = paths where exercising now pays
+    beta   = least squares of cash[itm] on Laguerre(S[itm] / K)
+    exercise where payoff(S[itm]) > Laguerre(S[itm] / K) @ beta, and replace those paths' cash
+price  = mean(cash discounted to today), with its standard error
+```
+
+The paper's headline numbers are the worked example's American value {{targets.worked_example.american}} against a
+European {{targets.worked_example.european}} (Section 1), and Table 1, where it says
+{{targets.table1.claim_within_one_cent}} of the 20 simulated values are within a cent of the finite-difference value
+and the standard errors run from {{targets.table1.claim_se_range.0}} to {{targets.table1.claim_se_range.1}}.
+
+What is the same and what is different here:
+
+| | Paper | This replication |
+|---|---|---|
+| Paths | {{targets.design.n_half:,}} plus antithetic (Table 1 note) | {{config.replication.n_half}} plus antithetic |
+| Basis | constant plus three weighted Laguerre polynomials | the same, on S/K |
+| Benchmark | finite differences, {{targets.design.fd_steps_per_year:,}} time steps a year, {{targets.design.fd_price_steps:,}} price steps | fully implicit finite differences, {{config.replication.fd.steps_per_year}} time steps a year, {{config.replication.fd.n_space}} price steps, both Bermudan and American |
+| Random numbers | not published | a seed per option, plus a run with common seeds |
+| Real options | none | {{results.market.claims.n_quotes}} SPY quotes from one snapshot, pre-registered tests |
+| Bounds | the in-sample and out-of-sample values of Table 2 | also a dual upper bound (Glasserman 2004), added in the recheck |"""),
+
+("md", """## 2. Data
+
+The replication needs no market data: the worked example's eight paths are printed in the paper, and the Table 1
+options are defined by their inputs, so I typed both into `paper/targets.json` with their pages and simulate the
+rest. The real-option test of section 12 needs two option chains at the same moment and SPY's dividends. I
+downloaded one Yahoo Finance snapshot of the SPY and SPX chains plus SPY's dividend history and stored them in
+`data/`, so every run uses the same files. Below are their sizes and a few random rows."""),
+
+("code", """snap, divs, meta = load_snapshot(cfg)
+mk = cfg["market"]
+val = pd.Timestamp(meta["last_trade_utc"])            # valuation time = last trade in the snapshot
+display(pd.Series(meta))
+display(pd.DataFrame({u: v for u, v in res["market"]["profile"].items() if isinstance(v, dict)}).T)
+display(divs.tail(4))
+snap.sample(5, random_state=0)"""),
+
+("md", """The snapshot has {{results.market.profile.spy.quotes}} SPY quotes and {{results.market.profile.spx.quotes}} SPX
+quotes on {{results.market.profile.spy.expiries}} expiries each, and the dividend file has
+{{results.market.profile.n_dividends}} quarterly payments from {{results.market.profile.first_dividend}} to
+{{results.market.profile.last_dividend}}. Two things in it shape the market test. Many quotes have no bid
+({{results.market.profile.spy.share_zero_bid:.0%}} of SPY's and {{results.market.profile.spx.share_zero_bid:.0%}} of
+SPX's), so they have no usable price. And only about half of the SPY contracts
+({{results.market.profile.spy.share_traded_on_day:.0%}}) and fewer of the SPX ones
+({{results.market.profile.spx.share_traded_on_day:.0%}}) traded on the snapshot day, so a quote's last trade can be
+days old. The snapshot is from Christmas Eve, a half session, which matters for the SPY spot in section 12."""),
+
+("md", """## 3. Design
 
 | Choice | Setting | Why |
 |---|---|---|
 | Paths | {{config.replication.n_half}} plus their antithetic mirror images | Section 3 of the paper; antithetic pairs cut the variance for free |
 | Exercise dates | {{targets.table1.exercise_per_year}} a year | the paper's contract, strictly a Bermudan put |
 | Regression basis | a constant plus three weighted Laguerre polynomials | the paper's choice |
-| Price scaling | stock price divided by the strike before the basis | Section 8.3; on raw prices the weighted Laguerre terms are almost zero (tested in sections 5 and 9) |
-| Regression sample | in-the-money paths only | the paper's choice; regressing on all paths is tested in section 8 |
+| Price scaling | stock price divided by the strike before the basis | Section 8.3; on raw prices the weighted Laguerre terms are almost zero (tested in sections 6 and 10) |
+| Regression sample | in-the-money paths only | the paper's choice; regressing on all paths is tested in section 9 |
 | Benchmark | fully implicit finite differences, {{config.replication.fd.steps_per_year}} time steps a year, {{config.replication.fd.n_space}} price steps | a near-exact value for each option |
 | Pass marks | Black-Scholes within {{config.replication.tolerance.european_abs}}; each simulated value within {{config.replication.tolerance.lsm_z_max}} combined standard errors of the paper's | the paper prints three decimals and its own standard errors |
-| Real-data test | SPY options, SPX volatilities, pass marks fixed in `config.yaml` before pricing | section 11 |"""),
+| Real-data test | SPY options, SPX volatilities, pass marks fixed in `config.yaml` before pricing | section 12 |
+| Upper bounds (recheck) | dual of the stopping problem, {{config.recheck.duality.n_outer}} paths with {{config.recheck.duality.n_inner}} one-step successors per date | Glasserman's Section 8.7; brackets the price from above, so the gap shows how far the LSM rule is from optimal |"""),
 
-("md", """## 3. The worked example, step by step
+("md", """## 4. The worked example, step by step (Section 1)
 
 Section 1 of the paper prices an American put on eight stock-price paths with three exercise dates, strike
 {{targets.worked_example.strike}} and a riskless rate of {{targets.worked_example.rate:.0%}}. Everything is small
@@ -154,7 +232,7 @@ unrounded value is {{results.replication.worked.coef_t2_x2_unrounded:.5f}}. The 
 rounded them. The difference between the two values, {{targets.worked_example.american}} -
 {{targets.worked_example.european}}, is the early-exercise premium: what the right to exercise early is worth."""),
 
-("md", """## 4. The benchmarks: Black-Scholes and finite differences
+("md", """## 5. The benchmarks: Black-Scholes and finite differences
 
 Table 1 judges the simulation against two reference values. The European put has the Black-Scholes formula. The
 American one has no formula, so the paper solves the Black-Scholes partial differential equation on a grid with
@@ -176,14 +254,14 @@ pd.Series({"Black-Scholes European (ours)": bs_put(row["S"], K, r, row["sigma"],
            "finite differences, exercise at every step": fd_american,
            "finite differences (paper)": row["fd_american"]}).round(4)"""),
 
-("md", """For this option the Bermudan grid gives the paper's value and the continuous one comes out higher. Section 6
+("md", """For this option the Bermudan grid gives the paper's value and the continuous one comes out higher. Section 7
 shows the same pattern on all 20 options."""),
 
-("md", """## 5. One Table 1 option by simulation
+("md", """## 6. One Table 1 option by simulation
 
 Now the method itself on the same option: {{config.replication.n_half}} paths plus antithetic copies,
 {{targets.table1.exercise_per_year}} exercise dates a year, the Laguerre basis on S/K. The seed is the one the full
-run uses for this row, so the value equals the Table 1 entry in section 6. I also run the same paths with the basis
+run uses for this row, so the value equals the Table 1 entry in section 7. I also run the same paths with the basis
 applied to the raw price, without dividing by the strike, which Section 8.3 of the paper says not to do."""),
 
 ("code", """S, dt = gbm_paths(row["S"], r, row["sigma"], row["T"], rc["n_half"], rc["seeds"]["table1"] + 8, per_year)
@@ -198,7 +276,7 @@ On raw prices the weighted Laguerre polynomials carry a factor exp(-S/2), which 
 the four regressors are almost zero and the regression cannot separate them. The exercise rule gets worse and the
 value drops: any rule other than the optimal one can only lower the price of the option it defines."""),
 
-("md", """## 6. Table 1: twenty American puts
+("md", """## 7. Table 1: twenty American puts
 
 The full run prices all 20 options in the paper's Table 1 (S from 36 to 44, σ of 0.2 and 0.4, T of 1 and 2 years),
 each with its own {{config.replication.n_half}} antithetic pairs. The z column is our LSM value minus the paper's,
@@ -206,9 +284,12 @@ divided by the two standard errors combined."""),
 
 ("code", """tab("table1")"""),
 
+("md", """The figure shows the same comparison for each row: the paper's simulated value minus its finite-difference
+value next to mine, each with two standard errors."""),
+
 ("code", """display(Image(str(ROOT / "figures" / "fig1_table1_gaps.png")))"""),
 
-("md", """**Reading the table.**
+("md", """What the table shows:
 
 * The Black-Scholes European values: {{results.replication.euro_n_match}} of 20 equal the paper's to three decimals.
 * The finite-difference benchmark is the Bermudan option. Against the paper's column, my Bermudan grid has a mean
@@ -223,7 +304,7 @@ divided by the two standard errors combined."""),
   finite-difference value. Its printed table gives {{results.replication.paper_within_cent}}; mine gives
   {{results.replication.ours_within_cent}}.
 
-**One thing that does not match: the average level.** My simulated values sit
+One thing does not match: the average level. My simulated values sit
 {{results.replication.ours_mean_gap_cents:+.2f}} cents from the finite-difference value on average, the paper's
 {{results.replication.paper_mean_gap_cents:+.2f}} cents. The paper's Table 2 repeats its Table 1 values as the first
 seed of each option, which suggests one random stream was reused for all 20 options. With common random numbers,
@@ -232,7 +313,7 @@ draw can move, I re-ran Table 1 with {{results.replication.n_common_seeds}} diff
 ranged from {{results.replication.common_seed_min_cents:+.2f}} to {{results.replication.common_seed_max_cents:+.2f}}
 cents. The paper's level sits inside that range, so a single shared seed is enough to explain it."""),
 
-("md", """## 7. Table 2: does the regression overfit?
+("md", """## 8. Table 2: does the regression overfit?
 
 The same paths are used to fit the exercise rule and to value the option. That raises a fair worry: the rule might
 learn the noise in those particular paths, which would push the in-sample value up. The paper's test is simple.
@@ -250,11 +331,11 @@ None of my {{results.replication.table2.n}} differences is larger than two stand
 {{results.replication.table2.paper_claim_share:.0%}}. Same conclusion as the paper: with 100,000 paths and four basis
 functions there is nothing to overfit with."""),
 
-("md", """## 8. Why is the paper's level lower?
+("md", """## 9. Why is the paper's level lower?
 
 Across the Table 2 options the paper's in-sample values sit {{results.replication.table2.paper_in_minus_fd_cents:+.2f}}
 cents from the finite-difference value, and mine {{results.replication.table2.ours_in_minus_fd_cents:+.2f}} cents.
-Section 6 shows a shared seed can explain a difference of that size. Still, I wanted to rule out that the paper did
+Section 7 shows a shared seed can explain a difference of that size. Still, I wanted to rule out that the paper did
 something differently. Each implementation choice below is a plausible reading of the text; each runs on the same
 eight options with five seeds."""),
 
@@ -264,7 +345,7 @@ eight options with five seeds."""),
 rule worse and pushes the values below the paper's; simulating with Euler steps instead of exact lognormal steps
 pushes them up. With no variant that fits, I report the gap and do not tune it away."""),
 
-("md", """## 9. Section 8.3: does the choice of basis matter?
+("md", """## 10. Section 8.3: does the choice of basis matter?
 
 The paper says the results are "{{targets.section83.claim}}" with powers of S, with Hermite polynomials or with
 trigonometric functions in place of the Laguerre polynomials. I run all of them on the same paths for six Table 1
@@ -279,7 +360,7 @@ better. The last column is the warning: Laguerre polynomials on raw prices miss 
 {{results.replication.bases.raw_laguerre_atm_gap_cents:.1f}} cents. Dividing by the strike is needed to reproduce
 Table 1."""),
 
-("md", """## 10. From European to American: the exercise-date grid
+("md", """## 11. From European to American: the exercise-date grid
 
 The paper's option can be exercised {{targets.table1.exercise_per_year}} times a year. To see where that sits
 between a European option (one date, at expiry) and a true American one (any time), I price the same put with more
@@ -294,7 +375,9 @@ arrives with the first dozen dates a year, and the paper's 50-date contract is w
 {{results.replication.exercise_grid.bermudan_50:.4f}}, close to the American value. LSM and finite differences agree
 at every grid size (largest |z| {{results.replication.exercise_grid.max_abs_z:.2f}})."""),
 
-("md", """## 11. Real options: SPY
+("md", """## 12. Real options: SPY
+
+This section takes the method from simulated stocks to quoted options: first why I use two underlyings, then the discount curve, the volatility, the pricing and the two pre-registered tests.
 
 ### Why SPY and SPX
 
@@ -310,14 +393,7 @@ model exactly where early exercise matters.
 
 ### The data
 
-One Yahoo Finance snapshot of both option chains plus SPY's dividend history, saved in `data/` so the run can be
-repeated without downloading again."""),
-
-("code", """snap, divs, meta = load_snapshot(cfg)
-mk = cfg["market"]
-val = pd.Timestamp(meta["last_trade_utc"])            # valuation time = last trade in the snapshot
-display(snap.groupby("underlying").agg(quotes=("strike", "size"), expiries=("expiry", "nunique")))
-pd.Series(meta)"""),
+The SPY and SPX chains and SPY's dividends were loaded and profiled in section 2."""),
 
 ("md", """### Step 1: rates and forwards from SPX put-call parity
 
@@ -328,7 +404,7 @@ strike gives F = K + (C - P) / D. Two choices make this usable on real quotes:
 * The slope is a Theil-Sen fit over the {{config.market.parity_strikes}} strikes nearest the money. Theil-Sen takes
   the median of pairwise slopes, so a few stale quotes do not tilt it.
 * Rates from short expiries are mostly noise: a five-cent quote error over a few weeks moves the implied rate by
-  tens of percent. So the discount curve is a robust (Huber) line r(T) = r0 + r1 T fitted only to expiries of at
+  tens of percent. So the discount curve is a Huber regression line r(T) = r0 + r1 T fitted only to expiries of at
   least {{config.market.curve_min_years}} years, and every expiry then takes its discount factor from that line."""),
 
 ("code", """smiles, curve = spx_smiles(snap, val, mk)
@@ -452,7 +528,7 @@ of independence here."""),
 ("code", """pd.DataFrame({"final specification": res["market"]["claims"],
               "pre-registered specification": res["market"]["preregistered"]["claims"]})"""),
 
-("md", """**Result.** Under the final specification both tests pass on their point estimates: the American value is
+("md", """Under the final specification both tests pass on their point estimates: the American value is
 closer to the mid in {{results.market.claims.american_beats_european_share:.0%}} of the
 {{results.market.claims.n_early_exercise_matters}} quotes where early exercise matters (bar
 {{results.market.claims.american_beats_european_min:.0%}}), and inside the bid-ask range for
@@ -537,24 +613,131 @@ oos.round(4)"""),
 largest |z| is {{results.market.oos_max_abs_z:.2f}}, so the rule fitted on daily exercise dates with
 {{config.market.lsm.n_half}} antithetic pairs does not overfit either."""),
 
-("md", """## 12. What matched and what did not
+("md", """## 13. Recheck: an upper bound from the dual (Glasserman 2004, Section 8.7)
+
+Every LSM value above rests on an exercise rule fitted by regression. Any rule other than the optimal one gives a
+lower value, so LSM on fresh paths is a lower bound, and Table 2 measures how much that matters for in-sample
+values. It does not say how far below the true price the rule sits. Glasserman's Section 8.7 gives the missing half.
+For any martingale M that starts at zero, the price is at most the average over paths of the largest discounted
+payoff minus M (his equation 8.58), with equality for the optimal martingale.
+
+I build M from the regression's approximate value function, the larger of exercising now and the estimated
+continuation value, with the continuation value floored at the European put, which it can never be below. Each step
+of M is that value at the path's next point minus its average over {{config.recheck.duality.n_inner}} one-step
+successors (his 8.66 and 8.67). The average is unbiased, so the bound stays above the true price. I added this
+after the results above were known; `config.yaml` marks it as not pre-registered."""),
+
+("code", """display(tab("duality"))
+display(Image(str(ROOT / "figures" / "fig5_duality_bounds.png")))"""),
+
+("md", """For all {{results.replication.duality.n_fd_inside}} of {{results.replication.duality.n}} options the
+finite-difference value lies between the two bounds (allowing {{results.replication.duality.z:g}} standard errors).
+The lower bound sits on average {{results.replication.duality.low_minus_fd_mean_cents:+.2f}} cents from the
+finite-difference value and the upper bound {{results.replication.duality.up_minus_fd_mean_cents:+.2f}} cents. The
+gap between them is {{results.replication.duality.gap_median_cents:.1f}} cents at the median and
+{{results.replication.duality.gap_max_cents:.1f}} at most. In {{results.replication.duality.n_gap_negative}} rows the
+lower bound comes out above the upper one, by at most {{results.replication.duality.gap_negative_max_cents:.1f}} cents. The two bounds come from different
+random paths, so each carries its own error, and those gaps are
+{{results.replication.duality.gap_negative_within_se?within one standard error of the gap|larger than one standard error of the gap, which needs a closer look}}.
+So the LSM rule gives up almost nothing, and most of the gap comes from the approximate martingale. Noise in the
+one-step averages pushes the upper bound up, so more successors per step should tighten it. My first version
+used the regression outside the in-the-money region, where it was never fitted, and its upper bounds were far too
+high; `HISTORY.md` has the details."""),
+
+("md", """## 14. Re-evaluation
+
+Here I go back over the paper section by section and over my own plan, and sort what held from what did not.
+
+### What replicates
 
 | Paper | This replication |
 |---|---|
-| Worked example: regressions, exercise decisions, values | exact |
+| Worked example: regressions, exercise decisions, values (Section 1) | exact |
 | Table 1 Black-Scholes values | {{results.replication.euro_n_match}} of 20 exact to the printed precision |
 | Table 1 finite-difference column | reproduced, and identified as the Bermudan option |
 | Table 1 simulated values | agree row by row, largest \\|z\\| {{results.replication.max_abs_z:.2f}} |
-| "{{targets.table1.claim_within_one_cent}} of 20 within one cent" | {{results.replication.ours_within_cent}} of 20 here; the printed table gives {{results.replication.paper_within_cent}} |
 | Table 2: no overfitting | same conclusion |
-| Average level of the simulated values | the paper's are lower; a shared seed explains a gap of that size, none of the implementation variants does |
-| Section 8.3: basis does not matter | holds for polynomial bases; trigonometric is weaker; scaling by the strike is needed |
+| Section 8.3: basis does not matter | holds for polynomial bases; scaling by the strike is needed |
+| LSM is close to the true price | yes: the finite-difference value sits between the lower and dual upper bounds for all {{results.replication.duality.n}} options |
 
-**Limitations.** The SPY test is one snapshot on one day, a half session, and Yahoo quotes are delayed and not
-synchronised across the two chains. Volatility is borrowed from SPX at the same moneyness, and SPY options can trade
-at slightly different volatilities. Dividends are projected from last year's, which matters most for calls. My
-finite-difference grid is finer in price and coarser in time than the paper's. More detail is in `README.md` and
-`MODEL_CARD.md`."""),
+### What does not replicate
+
+| Paper | This replication |
+|---|---|
+| "{{targets.table1.claim_within_one_cent}} of 20 within one cent" | {{results.replication.ours_within_cent}} of 20 here; the printed table itself gives {{results.replication.paper_within_cent}} |
+| Average level of the simulated values | the paper's are lower; a shared seed explains a gap of that size, none of the implementation variants does |
+| A trigonometric basis does as well (Section 8.3) | it falls up to {{results.replication.bases.trig_max_shortfall_cents:.2f}} cents short with the functions I chose |
+
+### Why, in order of how much I think it matters
+
+1. Random numbers. The paper does not publish its seeds, and Table 2's first seed repeats Table 1, which points to
+   one random stream shared by all 20 options. With common random numbers the table's average gap is one draw, and
+   eight common seeds move it across a range that contains the paper's level.
+2. The benchmark grid. The paper's grid has {{targets.design.fd_steps_per_year:,}} time steps a year and {{targets.design.fd_price_steps:,}} price steps; mine is finer in price
+   and coarser in time, which moves the finite-difference values by fractions of a cent.
+3. Unstated details. The paper does not say which trigonometric functions it used, or how it scaled them.
+
+For the SPY test the reasons are different. The volatility is borrowed from SPX, so out-of-the-money quotes miss for
+both models; the snapshot is a half session; and both of my changes after pre-registration were needed to pass.
+
+### What I got wrong along the way
+
+All of these are in `HISTORY.md`. The August version of this repo had no paper behind it. My first discount curve
+came out negative, until I fitted it only to longer expiries with a Theil-Sen slope. I registered SPY's closing print as the spot without
+checking that SPY had stopped trading before the options did on a half session. I did not foresee that regression
+noise could put an American value below its European value. And in the recheck, my first dual bound used the
+regression where it was never fitted.
+
+### Against my proposal
+
+| Proposal step (`docs/proposal.md`) | Status |
+|---|---|
+| 1-3. Targets, package, worked example and Table 1 | done |
+| 4. Finite-difference benchmark | done; it is the Bermudan option |
+| 5. Table 2 | done; no overfitting |
+| 6. The paper's lower level | a shared seed is enough; no variant explains it |
+| 7. Section 8.3 bases | done |
+| 8. SPY test with two pass marks | passes on the final specification with wide intervals, fails on the registered one |
+| Out of scope: more days, more assets | not done |
+
+### Changes after pre-registration
+
+After pricing the first SPY expiry I changed the spot timing and added the two no-arbitrage floors (section 12),
+and the registered version is still reported. In the recheck of December 2026 I added the dual bounds of section 13
+and the data profile of section 2; they read the stored results and change no earlier number.
+
+### Limitations
+
+The SPY test is one snapshot on one day, a half session, and Yahoo quotes are delayed and not synchronised across
+the two chains. Volatility is borrowed from SPX at the same moneyness, and SPY options can trade at slightly
+different volatilities. Dividends are projected from last year's, which matters most for calls. My finite-difference
+grid is finer in price and coarser in time than the paper's.
+
+### If I took this further
+
+I would price several days of SPY options, including a stressed one, from a synchronised data source, and compare
+the borrowed SPX volatility with one implied from SPY's own out-of-the-money options, which carry almost no
+early-exercise premium, to separate the volatility error from the exercise model. I would use the dual gap to
+choose the basis and the number of paths, as Glasserman suggests, and test the method where it is meant to shine,
+on options with more than one state variable."""),
+
+("md", """## 15. Wrap up
+
+Can a regression decide when to exercise an American option? Yes, on the paper's own options: the regression's
+exercise rule reproduces every number in the worked example and Table 1 within its standard errors, and the dual
+bound shows the rule gives up almost nothing against the true price. On real SPY options the American model is
+closer to the market than the European one where early exercise matters
+({{results.market.claims.american_beats_european_share:.0%}} of those quotes), but the evidence is weak: the
+intervals reach below my pass marks, and the tests passed only after two changes I made having seen the first
+expiry."""),
+
+("md", """## References
+
+* Longstaff, F. A. and Schwartz, E. S. (2001). Valuing American options by simulation: a simple least-squares
+  approach. *Review of Financial Studies*, 14(1), 113-147. [doi]({{config.paper.url}})
+* Glasserman, P. (2004). *Monte Carlo Methods in Financial Engineering*. Springer. Chapter 8, Sections 8.6 and 8.7.
+* Black, F. (1976). The pricing of commodity contracts. *Journal of Financial Economics*, 3, 167-179.
+* Data: SPY and SPX options and SPY dividends via Yahoo Finance, retrieved {{results.snapshot.retrieved_utc}}."""),
 ]
 
 

@@ -86,3 +86,11 @@ market:
     inside_spread_share_min: 0.50
   bootstrap: {n: 2000, seed: 11, ci_level: 0.95}    # resampling whole expiries
   out_of_sample_check: {n_options: 12, seed_offset: 7777}
+
+recheck:
+  # Added on 2026-12-30, AFTER the results above were known, from Glasserman (2004), Monte Carlo Methods in
+  # Financial Engineering, Section 8.7 (duality), in the Fintech folder. Not pre-registered and not a test of the
+  # paper. For each Table 1 option: the LSM rule fitted on one set of paths and valued on fresh ones (a lower
+  # bound), and the dual upper bound from the regression's approximate value function with n_inner one-step
+  # successors per date. z: how many standard errors the finite-difference value may sit outside the bounds.
+  duality: {n_half_fit: 50000, n_half_low: 50000, n_outer: 4000, n_inner: 100, seed: 80000, z: 2.0}

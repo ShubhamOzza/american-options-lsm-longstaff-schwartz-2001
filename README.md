@@ -1,20 +1,23 @@
-# American options by simulation: a replication of Longstaff & Schwartz (2001)
+# Can a regression decide when to exercise an American option?
 
 <!-- README.md is generated from README.template.md by tools/render.py. Edit the template, not README.md. -->
 
-I rebuilt the least-squares Monte Carlo (LSM) method of Longstaff and Schwartz, *Valuing American Options by
-Simulation: A Simple Least-Squares Approach* (Review of Financial Studies, 2001), checked it against every number in
-the paper's worked example and Tables 1 and 2, and then tested it on real American options: SPY puts and calls,
-priced with volatilities taken from the European SPX option chain at the same moment.
+A replication of Longstaff and Schwartz (2001), "Valuing American Options by Simulation: A Simple Least-Squares
+Approach" (*Review of Financial Studies* 14(1), [doi](https://doi.org/10.1093/rfs/14.1.113)), done for my MS FinTech portfolio at UT
+Dallas.
 
-The notebook, [`notebooks/Longstaff_Schwartz_2001_Replication.ipynb`](notebooks/Longstaff_Schwartz_2001_Replication.ipynb),
-walks through every step: what it does, why, and what the result means. This README is the summary. Every number
-in both is read from `reports/results.json`, which `python -m lsm.run_all` writes, and the tests fail if either
-falls out of date.
+The paper prices options with early exercise by Monte Carlo, using a least-squares regression across the paths to
+estimate the value of waiting. I rebuilt the method and checked it against every number in the worked example and
+Tables 1 and 2, then tested it on 533 real SPY puts and calls priced with volatilities
+from the European SPX chain at the same moment, with two pass marks fixed before pricing. In a later recheck I added
+upper bounds from the dual of the stopping problem (Glasserman, *Monte Carlo Methods in Financial Engineering*,
+Section 8.7).
 
-Project page: https://shubhamozza.github.io/american-options-lsm-longstaff-schwartz-2001/
+Start with the notebook: [`notebooks/Longstaff_Schwartz_2001_Replication.ipynb`](notebooks/Longstaff_Schwartz_2001_Replication.ipynb).
+It explains every step. Every number here and there is read from `reports/results.json`, and the tests fail if either
+falls out of date. Project page: https://shubhamozza.github.io/american-options-lsm-longstaff-schwartz-2001/
 
-## Results at a glance
+## Results in one table
 
 | | |
 |---|---|
@@ -24,8 +27,9 @@ Project page: https://shubhamozza.github.io/american-options-lsm-longstaff-schwa
 | Paper's finite-difference benchmark | turns out to be the Bermudan option (mean gap 0.0010 vs 0.0051 for the American) |
 | Table 2, in-sample minus out-of-sample | +0.31 / -0.12 cents (paper -0.2 / +0.1) |
 | Real SPY options priced | 533 quotes, 7 expiries |
-| Where early exercise matters, American beats European | **80%** of quotes (pre-registered bar 75%) |
-| American price inside the SPY bid-ask | **52%** of quotes (bar 50%; European 28%) |
+| Where early exercise matters, American beats European | 80% of quotes (pre-registered bar 75%) |
+| American price inside the SPY bid-ask | 52% of quotes (bar 50%; European 28%) |
+| Dual upper bound (added in the recheck) | finite-difference value between the bounds for 20 of 20 options; median gap 1.3 cents |
 | The same two tests on the specification I pre-registered | 72% and 46%: test 1 fails, test 2 fails (see *Changes after pre-registration*) |
 
 ## 1. The method
@@ -33,8 +37,8 @@ Project page: https://shubhamozza.github.io/american-options-lsm-longstaff-schwa
 An American option can be exercised at any exercise date. Pricing it means deciding, on every simulated path,
 whether to exercise now or wait. Waiting is worth the conditional expectation of the discounted future cash flow,
 and LSM estimates that expectation by regressing realised future cash flows on functions of today's price, across
-the in-the-money paths, working backwards from expiry. Section 3 of the paper uses 100,000 paths (50,000 plus
-antithetic), 50 exercise dates a year, and a constant plus three weighted Laguerre polynomials.
+the in-the-money paths, working backwards from expiry. Section 3 of the paper uses 50000 paths plus
+their antithetic mirrors, 50 exercise dates a year, and a constant plus three weighted Laguerre polynomials.
 
 ## 2. The worked example
 
@@ -51,7 +55,7 @@ The paper prints the t = 2 quadratic term as -1.813; the unrounded value is
 
 ## 3. Table 1: twenty American puts
 
-K = 40, r = 6%, 50 exercise dates a year. Each row uses its own 100,000 paths.
+K = 40, r = 6%, 50 exercise dates a year. Each row uses its own 50000 antithetic pairs.
 
 | S | sigma | T | European (paper) | European (ours) | FD (paper) | FD Bermudan (ours) | FD American (ours) | LSM (paper) | s.e. (paper) | LSM (ours) | s.e. (ours) | z |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -76,14 +80,14 @@ K = 40, r = 6%, 50 exercise dates a year. Each row uses its own 100,000 paths.
 | 44 | 0.40 | 1 | 3.783 | 3.783 | 3.948 | 3.948 | 3.953 | 3.957 | 0.017 | 3.940 | 0.016 | -0.73 |
 | 44 | 0.40 | 2 | 5.202 | 5.202 | 5.647 | 5.641 | 5.647 | 5.622 | 0.021 | 5.627 | 0.021 | +0.18 |
 
-* **European values:** 20 of 20 equal the paper's to three decimals.
-* **Which finite-difference problem the paper solved.** The text does not say whether its finite-difference
+* European values: 20 of 20 equal the paper's to three decimals.
+* The paper does not say whether its finite-difference
   benchmark allows exercise at every time step or only on the 50 dates. The Bermudan version matches the
   paper's column with a mean absolute gap of 0.0010 (largest
   0.0059); the continuous-exercise version sits
   +0.0051 higher on average. So the benchmark is Bermudan, the same
   contract the simulation prices.
-* **Simulated values:** 0 of 20 rows differ from the paper's by more than two
+* Simulated values: 0 of 20 rows differ from the paper's by more than two
   combined standard errors (largest \|z\| = 1.63). Within one cent of the
   finite-difference value: 15 of 20 here,
   16 in the paper's printed table (its text says
@@ -92,7 +96,7 @@ K = 40, r = 6%, 50 exercise dates a year. Each row uses its own 100,000 paths.
 
 ![Table 1 gaps](figures/fig1_table1_gaps.png)
 
-**The average level.** On average our simulated values sit +0.29 cents
+On average our simulated values sit +0.29 cents
 from the finite-difference value; the paper's sit -0.59 cents. The
 paper's Table 2 first-seed rows equal its Table 1 values, which suggests one seed was used for all 20 options; with
 common random numbers the average gap is a single draw. Re-running Table 1 with
@@ -112,7 +116,7 @@ paper's check: freeze the regression coefficients and value the option on fresh 
   single standard error, 0% against the combined
   standard error of a difference (paper: about 5%).
 
-**A level difference that does not go away.** Across the Table 2 options, the paper's in-sample values sit
+One level difference does not go away. Across the Table 2 options, the paper's in-sample values sit
 -0.84 cents from the finite-difference value; ours sit
 -0.25 cents. Implementation choices the paper might have made
 differently, each run on the same eight options with five seeds:
@@ -168,16 +172,16 @@ at any time it is worth 4.4865. The paper's 50-date contract is worth
 
 ## 7. Real data: SPY American options
 
-**Why SPY and SPX.** SPY options are American and SPY pays quarterly cash dividends, so early exercise has real
+SPY options are American and SPY pays quarterly cash dividends, so early exercise has real
 value: deep in-the-money puts, and calls just before an ex-dividend date. SPX options on the same index are
 European. A volatility read off the SPX smile owes nothing to SPY option prices, so it can be used to price SPY
 options without fitting them.
 
-**Data.** One Yahoo Finance snapshot of both chains (last trade 2026-12-24T18:14:59+00:00), stored in
+The data is one Yahoo Finance snapshot of both chains (last trade 2026-12-24T18:14:59+00:00), stored in
 `data/` with SPY's dividend history.
 
-**Pricing each SPY option** (settings in `config.yaml`):
-1. SPX: discount factors from a robust line through put-call-parity rates,
+How I price each SPY option (settings in `config.yaml`):
+1. SPX: discount factors from a Huber regression line through put-call-parity rates,
    r(T) = 0.0465 + (0.0050) T; forward from parity; Black-76
    implied vols of out-of-the-money quotes.
 2. SPY forward: spot minus the present value of the projected dividends (third Friday of each quarter, last year's
@@ -207,29 +211,78 @@ In-the-money puts are where early exercise matters, and there the American model
 
 Both were fixed in `config.yaml` before any SPY option was priced.
 
-1. **Where the model's early-exercise premium exceeds the quote's half-spread**
+1. Where the model's early-exercise premium exceeds the quote's half-spread
    (348 quotes: 248 puts,
    100 calls), the American price is closer to the SPY mid than the European
-   price in **80%** of them (95% interval over expiries
+   price in 80% of them (95% interval over expiries
    [66%, 90%]).
    Bar: 75%, so the test passes on the point estimate.
-2. **The American price lies inside the bid-ask range** for
-   **52%** of all quotes
+2. The American price lies inside the bid-ask range for
+   52% of all quotes
    ([46%, 56%]); the
    European price for 28%. Bar:
    50%, so the test passes on the point estimate.
 
 Both intervals reach below their bars, and there are only 7 expiries to resample, so the support is weak.
 
-**Under the pre-registered specification** (13:00 closing spot, no floors) the same tests give
+Under the pre-registered specification (13:00 closing spot, no floors) the same tests give
 72% and
 46%. In that version
 74 American values fall below immediate exercise and
 90 below the European value.
 
-**Overfitting check on real options.** For 12 SPY options the exercise rule was frozen and
+Overfitting check on real options. For 12 SPY options the exercise rule was frozen and
 applied to fresh paths: mean in-sample minus out-of-sample -0.0090 dollars, largest
 \|z\| 1.27.
+
+## 8. Recheck: an upper bound from the dual
+
+LSM's exercise rule is fitted by regression, so valued on fresh paths it gives a lower bound on the price. Glasserman
+(2004, Section 8.7) gives the matching upper bound: for any martingale starting at zero, the price is at most the
+average of the largest discounted payoff minus that martingale. I build the martingale from the regression's
+approximate value function, with the continuation value floored at the European put and its expectation estimated
+from 100 one-step successors per date, on 4000 paths
+per option. This was added after the results were known and is marked so in `config.yaml`.
+
+| S | σ | T | Finite differences | Lower bound | s.e. | Upper bound (dual) | s.e. (dual) | Gap | FD inside |
+|---|---|---|---|---|---|---|---|---|---|
+| 36 | 0.2 | 1 | 4.478 | 4.469 | 0.009 | 4.495 | 0.002 | 0.026 | yes |
+| 36 | 0.2 | 2 | 4.840 | 4.834 | 0.011 | 4.891 | 0.007 | 0.058 | yes |
+| 36 | 0.4 | 1 | 7.101 | 7.099 | 0.019 | 7.112 | 0.004 | 0.013 | yes |
+| 36 | 0.4 | 2 | 8.507 | 8.498 | 0.023 | 8.528 | 0.010 | 0.030 | yes |
+| 38 | 0.2 | 1 | 3.250 | 3.247 | 0.009 | 3.256 | 0.003 | 0.009 | yes |
+| 38 | 0.2 | 2 | 3.745 | 3.738 | 0.011 | 3.772 | 0.009 | 0.034 | yes |
+| 38 | 0.4 | 1 | 6.147 | 6.127 | 0.019 | 6.152 | 0.004 | 0.025 | yes |
+| 38 | 0.4 | 2 | 7.668 | 7.672 | 0.022 | 7.685 | 0.012 | 0.012 | yes |
+| 40 | 0.2 | 1 | 2.314 | 2.309 | 0.009 | 2.318 | 0.004 | 0.010 | yes |
+| 40 | 0.2 | 2 | 2.884 | 2.881 | 0.011 | 2.915 | 0.010 | 0.034 | yes |
+| 40 | 0.4 | 1 | 5.312 | 5.321 | 0.018 | 5.318 | 0.004 | -0.002 | yes |
+| 40 | 0.4 | 2 | 6.917 | 6.903 | 0.022 | 6.947 | 0.012 | 0.044 | yes |
+| 42 | 0.2 | 1 | 1.617 | 1.625 | 0.008 | 1.621 | 0.003 | -0.004 | yes |
+| 42 | 0.2 | 2 | 2.212 | 2.204 | 0.010 | 2.225 | 0.009 | 0.021 | yes |
+| 42 | 0.4 | 1 | 4.582 | 4.582 | 0.017 | 4.580 | 0.004 | -0.001 | yes |
+| 42 | 0.4 | 2 | 6.244 | 6.264 | 0.021 | 6.268 | 0.011 | 0.004 | yes |
+| 44 | 0.2 | 1 | 1.110 | 1.105 | 0.007 | 1.114 | 0.003 | 0.009 | yes |
+| 44 | 0.2 | 2 | 1.690 | 1.682 | 0.009 | 1.721 | 0.007 | 0.039 | yes |
+| 44 | 0.4 | 1 | 3.948 | 3.948 | 0.016 | 3.955 | 0.004 | 0.007 | yes |
+| 44 | 0.4 | 2 | 5.641 | 5.647 | 0.021 | 5.656 | 0.010 | 0.009 | yes |
+
+![Bounds](figures/fig5_duality_bounds.png)
+
+The finite-difference value sits inside the two bounds for 20 of
+20 options, allowing 2 standard errors. The lower
+bound is on average -0.25 cents from it and the upper bound
++1.61 cents, so the LSM rule loses almost nothing and most of
+the gap (1.3 cents at the median,
+5.8 at most) comes from the approximate martingale. In
+3 rows the lower bound comes out above the upper one, by at most
+0.4 cents; the two use different random paths, and those gaps are
+within one standard error.
+
+The finite-difference value sits inside the bounds for 20 of
+20 options. The lower bound is -0.25
+cents from it on average and the upper bound +1.61 cents, so the
+LSM rule gives up almost nothing and most of the gap comes from the approximate martingale.
 
 ## What matched and what did not
 
@@ -243,6 +296,7 @@ applied to fresh paths: mean in-sample minus out-of-sample -0.0090 dollars, larg
 | Table 2, no overfitting | Same conclusion |
 | Average level of simulated values | The paper's are lower; a shared seed explains a gap of that size, none of the implementation variants does |
 | Basis robustness (Section 8.3) | Holds for polynomial bases; trigonometric is weaker; rescaling matters |
+| LSM close to the true price (recheck, Glasserman 8.7) | Finite-difference value between the lower and dual upper bounds for all 20 options |
 
 ## Changes after pre-registration
 
@@ -250,11 +304,11 @@ The design commit ("Pre-register the LSM replication and the SPY market test") f
 the market test. After the first SPY expiry was priced, two things changed, both reported above next to the
 pre-registered version:
 
-1. **Spot timing.** The pre-registered spot was SPY's 13:00 closing print (a half-day session), but the option
+1. Spot timing. The pre-registered spot was SPY's 13:00 closing print (a half-day session), but the option
    quotes run to 13:15 and the index moved in between. The final spot is the SPY/SPX closing ratio times the SPX
    spot implied by put-call parity on the shortest SPX expiry, which is measured at the quote time and still uses
    no SPY option price. The spot moves by -0.63 dollars.
-2. **No-arbitrage floors.** An American option is worth at least its European value and at least immediate
+2. No-arbitrage floors. An American option is worth at least its European value and at least immediate
    exercise. The paper's Bermudan grid has no exercise today, and regression noise can trigger early exercise of
    calls that should never be exercised. The final American value is the maximum of the three. The floor binds
    for 74 quotes (immediate exercise) and
@@ -264,26 +318,43 @@ Before the commit, the rate curve was restricted to expiries of at least 0.2 yea
 and the per-expiry parity slope changed from OLS to Theil-Sen, after the curve came out negative; no SPY option
 had been priced at that point.
 
-## Reproduce
+In the recheck of December 2026 I added the dual bounds of section 8 and a profile of the raw snapshot. They read the
+stored results and change no earlier number.
+
+## What is in the repo
+
+| Path | What it is |
+|---|---|
+| `notebooks/Longstaff_Schwartz_2001_Replication.ipynb` | the write-up: every step, with what it does, why and what came out |
+| `config.yaml` | every setting; the market design and pass marks were fixed before pricing |
+| `paper/targets.json` | numbers transcribed from the paper, with pages |
+| `src/lsm/algorithm.py` | LSM, bases, GBM paths with and without cash dividends, the worked example |
+| `src/lsm/pricing.py` | Black-Scholes and Black-76, implied vol, implicit finite differences |
+| `src/lsm/replicate.py` | Tables 1 and 2, variants, basis study, exercise-date grid |
+| `src/lsm/duality.py` | lower and dual upper bounds (recheck, Glasserman Section 8.7) |
+| `src/lsm/data.py`, `src/lsm/market.py` | SPY and SPX snapshot, dividends, SPX rates, forwards and smiles, SPY pricing, the tests |
+| `src/lsm/run_all.py` | runs everything and writes `reports/`, `figures/` and this README |
+| `tools/render.py`, `tools/make_notebook.py`, `tools/make_card.py` | fill the README, the page, the notebook and the portfolio card from the results |
+| `tests/` | pricing tests, and checks that every document matches the results |
+| `HISTORY.md`, `docs/proposal.md`, `MODEL_CARD.md` | research log, the plan, intended use |
+
+## How to run it
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip
-PYTHONPATH=src python -m lsm.run_all          # tens of minutes; --refresh downloads a new snapshot
+PYTHONPATH=src python -m lsm.run_all          # about twenty minutes; --refresh downloads a new snapshot
 PYTHONPATH=src python -m pytest -q
 ```
 
-## Layout
+No login is needed. `--refresh` replaces the stored snapshot and changes every market number.
 
-```
-config.yaml             every setting; market design and pass marks fixed before pricing
-paper/targets.json      numbers transcribed from the paper, with page references
-src/lsm/algorithm.py    LSM, bases, GBM paths (with and without cash dividends), the worked example
-src/lsm/pricing.py      Black-Scholes / Black-76, implied vol, implicit finite differences
-src/lsm/replicate.py    Tables 1 and 2, variants, basis study, exercise-date grid
-src/lsm/data.py         SPY / SPX snapshot, dividends, trading-day grid
-src/lsm/market.py       SPX rates / forwards / smiles, SPY pricing, pre-registered tests
-src/lsm/run_all.py      runs everything, writes reports/ and figures/, renders this README
-```
+## Data
+
+* SPY and SPX options and SPY's dividend history via Yahoo Finance, one snapshot stored in `data/` (retrieved
+  2026-12-27T08:28:05+00:00).
+* The replication itself uses no market data: the worked example's paths and the Table 1 inputs are in
+  `paper/targets.json`.
+* The paper's PDF is not committed.
 
 ## Limitations
 
@@ -294,7 +365,8 @@ src/lsm/run_all.py      runs everything, writes reports/ and figures/, renders t
 
 See [MODEL_CARD.md](MODEL_CARD.md).
 
-## Reference
+## References
 
-Longstaff, F. A. and Schwartz, E. S. (2001). Valuing American Options by Simulation: A Simple Least-Squares
-Approach. *Review of Financial Studies*, 14(1), 113-147.
+* Longstaff, F. A. and Schwartz, E. S. (2001). Valuing American Options by Simulation: A Simple Least-Squares
+  Approach. *Review of Financial Studies*, 14(1), 113-147.
+* Glasserman, P. (2004). *Monte Carlo Methods in Financial Engineering*. Springer.

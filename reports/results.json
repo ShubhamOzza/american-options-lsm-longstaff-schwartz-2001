@@ -83,6 +83,22 @@
       "american": 4.4864828261745915,
       "bermudan_50": 4.47768304644432,
       "max_abs_z": 0.5486208045788863
+    },
+    "duality": {
+      "n": 20,
+      "n_fd_inside": 20,
+      "z": 2.0,
+      "gap_mean_cents": 1.8644998195624465,
+      "gap_max_cents": 5.784216740152104,
+      "gap_median_cents": 1.2614757833934842,
+      "n_gap_negative": 3,
+      "gap_negative_max_cents": 0.44025812054229174,
+      "gap_negative_within_se": true,
+      "up_minus_fd_mean_cents": 1.6106071736578278,
+      "low_minus_fd_mean_cents": -0.2538926459046187,
+      "up_se_max": 0.011708583184048073,
+      "n_outer": 4000,
+      "n_inner": 100
     }
   },
   "market": {
@@ -166,6 +182,24 @@
       "n_below_european": 90
     },
     "spot_shift": -0.6277423635792729,
+    "profile": {
+      "n_rows": 20378,
+      "n_dividends": 137,
+      "first_dividend": "1993-03-19",
+      "last_dividend": "2026-12-18",
+      "spx": {
+        "quotes": 13331,
+        "expiries": 21,
+        "share_zero_bid": 0.20231040432075614,
+        "share_traded_on_day": 0.37146500637611585
+      },
+      "spy": {
+        "quotes": 7047,
+        "expiries": 21,
+        "share_zero_bid": 0.10472541507024266,
+        "share_traded_on_day": 0.4935433517808997
+      }
+    },
     "n_floor_binding_intrinsic": 74,
     "n_floor_binding_european": 90
   },
@@ -770,6 +804,262 @@
           "European |error| (half-spreads)": "4.18",
           "American inside bid-ask": "19%",
           "European inside bid-ask": "16%"
+        }
+      ]
+    },
+    "duality": {
+      "columns": [
+        "S",
+        "\u03c3",
+        "T",
+        "Finite differences",
+        "Lower bound",
+        "s.e.",
+        "Upper bound (dual)",
+        "s.e. (dual)",
+        "Gap",
+        "FD inside"
+      ],
+      "rows": [
+        {
+          "S": "36",
+          "\u03c3": "0.2",
+          "T": "1",
+          "Finite differences": "4.478",
+          "Lower bound": "4.469",
+          "s.e.": "0.009",
+          "Upper bound (dual)": "4.495",
+          "s.e. (dual)": "0.002",
+          "Gap": "0.026",
+          "FD inside": "yes"
+        },
+        {
+          "S": "36",
+          "\u03c3": "0.2",
+          "T": "2",
+          "Finite differences": "4.840",
+          "Lower bound": "4.834",
+          "s.e.": "0.011",
+          "Upper bound (dual)": "4.891",
+          "s.e. (dual)": "0.007",
+          "Gap": "0.058",
+          "FD inside": "yes"
+        },
+        {
+          "S": "36",
+          "\u03c3": "0.4",
+          "T": "1",
+          "Finite differences": "7.101",
+          "Lower bound": "7.099",
+          "s.e.": "0.019",
+          "Upper bound (dual)": "7.112",
+          "s.e. (dual)": "0.004",
+          "Gap": "0.013",
+          "FD inside": "yes"
+        },
+        {
+          "S": "36",
+          "\u03c3": "0.4",
+          "T": "2",
+          "Finite differences": "8.507",
+          "Lower bound": "8.498",
+          "s.e.": "0.023",
+          "Upper bound (dual)": "8.528",
+          "s.e. (dual)": "0.010",
+          "Gap": "0.030",
+          "FD inside": "yes"
+        },
+        {
+          "S": "38",
+          "\u03c3": "0.2",
+          "T": "1",
+          "Finite differences": "3.250",
+          "Lower bound": "3.247",
+          "s.e.": "0.009",
+          "Upper bound (dual)": "3.256",
+          "s.e. (dual)": "0.003",
+          "Gap": "0.009",
+          "FD inside": "yes"
+        },
+        {
+          "S": "38",
+          "\u03c3": "0.2",
+          "T": "2",
+          "Finite differences": "3.745",
+          "Lower bound": "3.738",
+          "s.e.": "0.011",
+          "Upper bound (dual)": "3.772",
+          "s.e. (dual)": "0.009",
+          "Gap": "0.034",
+          "FD inside": "yes"
+        },
+        {
+          "S": "38",
+          "\u03c3": "0.4",
+          "T": "1",
+          "Finite differences": "6.147",
+          "Lower bound": "6.127",
+          "s.e.": "0.019",
+          "Upper bound (dual)": "6.152",
+          "s.e. (dual)": "0.004",
+          "Gap": "0.025",
+          "FD inside": "yes"
+        },
+        {
+          "S": "38",
+          "\u03c3": "0.4",
+          "T": "2",
+          "Finite differences": "7.668",
+          "Lower bound": "7.672",
+          "s.e.": "0.022",
+          "Upper bound (dual)": "7.685",
+          "s.e. (dual)": "0.012",
+          "Gap": "0.012",
+          "FD inside": "yes"
+        },
+        {
+          "S": "40",
+          "\u03c3": "0.2",
+          "T": "1",
+          "Finite differences": "2.314",
+          "Lower bound": "2.309",
+          "s.e.": "0.009",
+          "Upper bound (dual)": "2.318",
+          "s.e. (dual)": "0.004",
+          "Gap": "0.010",
+          "FD inside": "yes"
+        },
+        {
+          "S": "40",
+          "\u03c3": "0.2",
+          "T": "2",
+          "Finite differences": "2.884",
+          "Lower bound": "2.881",
+          "s.e.": "0.011",
+          "Upper bound (dual)": "2.915",
+          "s.e. (dual)": "0.010",
+          "Gap": "0.034",
+          "FD inside": "yes"
+        },
+        {
+          "S": "40",
+          "\u03c3": "0.4",
+          "T": "1",
+          "Finite differences": "5.312",
+          "Lower bound": "5.321",
+          "s.e.": "0.018",
+          "Upper bound (dual)": "5.318",
+          "s.e. (dual)": "0.004",
+          "Gap": "-0.002",
+          "FD inside": "yes"
+        },
+        {
+          "S": "40",
+          "\u03c3": "0.4",
+          "T": "2",
+          "Finite differences": "6.917",
+          "Lower bound": "6.903",
+          "s.e.": "0.022",
+          "Upper bound (dual)": "6.947",
+          "s.e. (dual)": "0.012",
+          "Gap": "0.044",
+          "FD inside": "yes"
+        },
+        {
+          "S": "42",
+          "\u03c3": "0.2",
+          "T": "1",
+          "Finite differences": "1.617",
+          "Lower bound": "1.625",
+          "s.e.": "0.008",
+          "Upper bound (dual)": "1.621",
+          "s.e. (dual)": "0.003",
+          "Gap": "-0.004",
+          "FD inside": "yes"
+        },
+        {
+          "S": "42",
+          "\u03c3": "0.2",
+          "T": "2",
+          "Finite differences": "2.212",
+          "Lower bound": "2.204",
+          "s.e.": "0.010",
+          "Upper bound (dual)": "2.225",
+          "s.e. (dual)": "0.009",
+          "Gap": "0.021",
+          "FD inside": "yes"
+        },
+        {
+          "S": "42",
+          "\u03c3": "0.4",
+          "T": "1",
+          "Finite differences": "4.582",
+          "Lower bound": "4.582",
+          "s.e.": "0.017",
+          "Upper bound (dual)": "4.580",
+          "s.e. (dual)": "0.004",
+          "Gap": "-0.001",
+          "FD inside": "yes"
+        },
+        {
+          "S": "42",
+          "\u03c3": "0.4",
+          "T": "2",
+          "Finite differences": "6.244",
+          "Lower bound": "6.264",
+          "s.e.": "0.021",
+          "Upper bound (dual)": "6.268",
+          "s.e. (dual)": "0.011",
+          "Gap": "0.004",
+          "FD inside": "yes"
+        },
+        {
+          "S": "44",
+          "\u03c3": "0.2",
+          "T": "1",
+          "Finite differences": "1.110",
+          "Lower bound": "1.105",
+          "s.e.": "0.007",
+          "Upper bound (dual)": "1.114",
+          "s.e. (dual)": "0.003",
+          "Gap": "0.009",
+          "FD inside": "yes"
+        },
+        {
+          "S": "44",
+          "\u03c3": "0.2",
+          "T": "2",
+          "Finite differences": "1.690",
+          "Lower bound": "1.682",
+          "s.e.": "0.009",
+          "Upper bound (dual)": "1.721",
+          "s.e. (dual)": "0.007",
+          "Gap": "0.039",
+          "FD inside": "yes"
+        },
+        {
+          "S": "44",
+          "\u03c3": "0.4",
+          "T": "1",
+          "Finite differences": "3.948",
+          "Lower bound": "3.948",
+          "s.e.": "0.016",
+          "Upper bound (dual)": "3.955",
+          "s.e. (dual)": "0.004",
+          "Gap": "0.007",
+          "FD inside": "yes"
+        },
+        {
+          "S": "44",
+          "\u03c3": "0.4",
+          "T": "2",
+          "Finite differences": "5.641",
+          "Lower bound": "5.647",
+          "s.e.": "0.021",
+          "Upper bound (dual)": "5.656",
+          "s.e. (dual)": "0.010",
+          "Gap": "0.009",
+          "FD inside": "yes"
         }
       ]
     }

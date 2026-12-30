@@ -68,5 +68,7 @@
   "section83": {
     "_where": "Section 8.3, pp.142-143: results 'virtually identical' with S, S^2, S^3, with Hermite polynomials, or with three trigonometric functions; Table 1 uses prices divided by the strike.",
     "claim": "virtually identical"
-  }
+  },
+  "design": {"_where": "Section 3, p.126 (finite-difference grid) and the note to Table 1, p.127 (paths).",
+             "n_half": 50000, "fd_steps_per_year": 40000, "fd_price_steps": 1000}
 }

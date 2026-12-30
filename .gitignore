@@ -9,3 +9,4 @@ __pycache__/
 _archive_old_version/
 paper/*.pdf
 reports/.cache.pkl
+reports/.dual.pkl

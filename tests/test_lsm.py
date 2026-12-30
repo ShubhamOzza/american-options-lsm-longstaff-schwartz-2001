@@ -134,3 +134,16 @@ def test_render_writes_yes_no_values_as_words():
     from render import render_text
     ctx = {"results": {"a": True, "b": False}}
     assert render_text("{{results.a?passes|fails}} {{results.b?passes|fails}}", ctx) == "passes fails"
+
+
+def test_dual_upper_bound_sits_above_the_lower_bound():
+    from lsm.duality import bounds
+    b = bounds(40.0, 40.0, 0.06, 0.2, 1.0, 50, n_half_fit=5000, n_half_low=5000, n_outer=400, n_inner=20, seed=11)
+    assert b["up"] > b["low"] - 3 * np.hypot(b["up_se"], b["low_se"])
+
+
+def test_dual_with_no_exercise_rule_is_still_above_the_european_value():
+    from lsm.duality import dual_upper_bound
+    from lsm.pricing import bs_put
+    up, se, _ = dual_upper_bound(40.0, 40.0, 0.06, 0.2, 1.0, 50, betas={}, n_outer=400, n_inner=20, seed=3)
+    assert up > bs_put(40.0, 40.0, 0.06, 0.2, 1.0) - 3 * se

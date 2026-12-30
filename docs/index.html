@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>American options by simulation: replicating Longstaff &amp; Schwartz (2001)</title>
+<title>Can a regression decide when to exercise an American option? Replicating Longstaff &amp; Schwartz (2001)</title>
 <meta name="description" content="A replication of Longstaff and Schwartz (2001) least-squares Monte Carlo, with the worked example and Tables 1-2 recomputed and the method tested on real SPY American options.">
 <!-- Generated from docs/index.template.html by tools/render.py. Every number comes from reports/results.json. -->
 <style>
@@ -52,7 +52,7 @@
 
 <header class="hero">
   <div class="wrap">
-    <h1>American options by simulation</h1>
+    <h1>Can a regression decide when to exercise an American option?</h1>
     <p class="lead">A replication of Longstaff and Schwartz (2001), the least-squares Monte Carlo method for options with
       early exercise. The worked example and both tables are recomputed, and the method is then tested on real SPY
       American options priced with volatilities from the European SPX chain.</p>
@@ -67,7 +67,7 @@
 
 <nav class="toc"><div class="wrap">
   <a href="#results">Results</a><a href="#table1">Table 1</a><a href="#table2">Table 2</a>
-  <a href="#grid">European to American</a><a href="#spy">Real SPY options</a><a href="#limits">Limits</a>
+  <a href="#grid">European to American</a><a href="#spy">Real SPY options</a><a href="#dual">Upper bounds</a><a href="#limits">Limits</a>
 </div></nav>
 
 <main class="wrap">
@@ -133,12 +133,31 @@
     test 1 fails and test 2 fails.</div>
 </section>
 
+<section id="dual">
+  <h2>Recheck: an upper bound from the dual</h2>
+  <p class="sub">Added after the results were known, from Glasserman (2004), <i>Monte Carlo Methods in Financial
+    Engineering</i>, Section 8.7. The LSM rule valued on fresh paths is a lower bound; a martingale built from the
+    regression's value function gives an upper bound. The finite-difference value lies between the two for
+    20 of 20 options. The lower bound is
+    -0.25 cents from it on average and the upper bound
+    +1.61 cents, so the exercise rule gives up almost nothing.</p>
+  <figure><img src="figures/fig5_duality_bounds.png" alt="Lower and upper bounds for the 20 Table 1 options around the finite-difference value"></figure>
+</section>
+
 <section id="limits">
   <h2>Limits</h2>
   <ul>
     <li>One snapshot on one day (a half session); delayed Yahoo quotes.</li>
     <li>Volatility borrowed from SPX; dividends projected from last year's.</li>
     <li>Two changes were made after the first SPY expiry was priced (spot timing, no-arbitrage floors); both versions are reported.</li>
+  </ul>
+</section>
+
+<section id="references">
+  <h2>References</h2>
+  <ul>
+    <li>Longstaff, F. A. and Schwartz, E. S. (2001). Valuing American options by simulation: a simple least-squares approach. <i>Review of Financial Studies</i> 14(1), 113-147. <a href="https://doi.org/10.1093/rfs/14.1.113">doi</a></li>
+    <li>Glasserman, P. (2004). <i>Monte Carlo Methods in Financial Engineering</i>. Springer.</li>
   </ul>
 </section>
 
